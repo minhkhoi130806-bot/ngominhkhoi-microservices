@@ -1,0 +1,255 @@
+{
+	"info": {
+		"_postman_id": "lab02-microservices-delivery",
+		"name": "Lab 02 - Quản Lý Vận Chuyển Microservices",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Customer Service (Port 8081)",
+			"item": [
+				{
+					"name": "1.1 Thêm khách hàng (POST)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"fullName\": \"Ngô Minh Khôi\",\n    \"email\": \"minhkhoi@example.com\",\n    \"phone\": \"0901234567\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8081/api/customers",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customers"]
+						}
+					}
+				},
+				{
+					"name": "1.2 Lấy danh sách khách hàng (GET)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/customers",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customers"]
+						}
+					}
+				},
+				{
+					"name": "1.3 Lấy chi tiết khách hàng theo ID (GET)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/customers/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customers", "1"]
+						}
+					}
+				},
+				{
+					"name": "1.4 Cập nhật khách hàng (PUT)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"fullName\": \"Ngô Minh Khôi (Updated)\",\n    \"email\": \"minhkhoi@example.com\",\n    \"phone\": \"0901234567\",\n    \"status\": \"ACTIVE\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8081/api/customers/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customers", "1"]
+						}
+					}
+				},
+				{
+					"name": "1.5 Thêm địa chỉ cho khách hàng (POST)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"receiverName\": \"Ngô Minh Khôi\",\n    \"receiverPhone\": \"0901234567\",\n    \"addressLine\": \"123 Nguyễn Văn Cừ\",\n    \"ward\": \"Phường 4\",\n    \"district\": \"Quận 5\",\n    \"city\": \"TP. Hồ Chí Minh\",\n    \"isDefault\": true\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8081/api/customer-addresses/customer/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customer-addresses", "customer", "1"]
+						}
+					}
+				},
+				{
+					"name": "1.6 Lấy danh sách địa chỉ của khách hàng (GET)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/customer-addresses/customer/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customer-addresses", "customer", "1"]
+						}
+					}
+				},
+				{
+					"name": "1.7 Xóa khách hàng (DELETE)",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8081/api/customers/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customers", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Delivery Service (Port 8082)",
+			"item": [
+				{
+					"name": "2.1 Thêm gói dịch vụ chuyển phát (POST)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Giao hàng nhanh 24h\",\n    \"code\": \"EXPRESS\",\n    \"basePrice\": 25000,\n    \"pricePerKg\": 5000,\n    \"estimatedHours\": 24,\n    \"description\": \"Giao hàng nội thành trong ngày\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/service-types",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "service-types"]
+						}
+					}
+				},
+				{
+					"name": "2.2 Lấy danh sách gói dịch vụ (GET)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8082/api/service-types",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "service-types"]
+						}
+					}
+				},
+				{
+					"name": "2.3 Tạo đơn giao hàng mới (POST)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"customerId\": 1,\n    \"serviceType\": {\n        \"id\": 1\n    },\n    \"senderName\": \"Ngô Minh Khôi\",\n    \"senderPhone\": \"0901234567\",\n    \"senderAddress\": \"123 Nguyễn Văn Cừ, Q5, TP.HCM\",\n    \"receiverName\": \"Nguyễn Văn A\",\n    \"receiverPhone\": \"0912345678\",\n    \"receiverAddress\": \"456 Lê Duẩn, Q1, TP.HCM\",\n    \"weightKg\": 2.5,\n    \"note\": \"Hàng dễ vỡ, xin nhẹ tay\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries"]
+						}
+					}
+				},
+				{
+					"name": "2.4 Lấy danh sách tất cả đơn giao hàng (GET)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries"]
+						}
+					}
+				},
+				{
+					"name": "2.5 Cập nhật trạng thái đơn hàng (PATCH)",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"IN_TRANSIT\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries/1/status",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries", "1", "status"]
+						}
+					}
+				},
+				{
+					"name": "2.6 Tra cứu đơn hàng theo ID (GET)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries", "1"]
+						}
+					}
+				}
+			]
+		}
+	]
+}
