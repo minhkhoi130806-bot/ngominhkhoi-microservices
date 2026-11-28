@@ -84,7 +84,7 @@
      - `DELETE /api/customer-addresses/{id}` - Xóa địa chỉ
 
 2. **Delivery Service (Port 8082)**
-   - Database: `delivery_db`
+   - Database: `delivery_db` (Microsoft SQL Server)
    - Bảng:
      - `service_types`: Loại dịch vụ chuyển phát (tên, mã, cước phí cơ bản, giá mỗi kg, số giờ giao dự kiến)
      - `deliveries`: Đơn giao hàng (mã vận đơn, mã khách hàng, loại dịch vụ, thông tin người gửi, thông tin người nhận, trọng lượng, cước phí, trạng thái)

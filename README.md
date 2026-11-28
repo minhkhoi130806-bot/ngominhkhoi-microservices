@@ -25,6 +25,6 @@ ngominhkhoi-microservices/
    - APIs: CRUD khách hàng và danh sách địa chỉ nhận hàng.
 
 2. **Delivery Service** (Cổng `8082`):
-   - Database: `delivery_db` (MySQL / SQL Server)
+   - Database: `delivery_db` (Microsoft SQL Server)
    - Entities: `ServiceType`, `Delivery`
    - APIs: CRUD các gói dịch vụ vận chuyển và đơn giao hàng.
