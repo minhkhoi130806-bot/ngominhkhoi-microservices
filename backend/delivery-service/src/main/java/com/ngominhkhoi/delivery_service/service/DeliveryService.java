@@ -1,16 +1,24 @@
 package com.ngominhkhoi.delivery_service.service;
 
 import com.ngominhkhoi.delivery_service.client.CustomerClient;
+import com.ngominhkhoi.delivery_service.dto.CustomerAddressResponse;
 import com.ngominhkhoi.delivery_service.dto.CustomerResponse;
+import com.ngominhkhoi.delivery_service.dto.DeliveryRequest;
+import com.ngominhkhoi.delivery_service.dto.DeliveryResponse;
 import com.ngominhkhoi.delivery_service.entity.Delivery;
 import com.ngominhkhoi.delivery_service.entity.ServiceType;
+import com.ngominhkhoi.delivery_service.exception.ResourceNotFoundException;
 import com.ngominhkhoi.delivery_service.repository.DeliveryRepository;
 import com.ngominhkhoi.delivery_service.repository.ServiceTypeRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class DeliveryService {
@@ -32,88 +40,200 @@ public class DeliveryService {
         return customerClient.getById(customerId);
     }
 
-    public List<Delivery> getAll() {
-        return deliveryRepository.findAll();
+    public List<DeliveryResponse> getAll() {
+        return deliveryRepository.findAll().stream()
+                .map(d -> toResponse(d, null))
+                .toList();
     }
 
-    public Optional<Delivery> getById(Long id) {
-        return deliveryRepository.findById(id);
+    public List<DeliveryResponse> getByStatus(String status) {
+        return deliveryRepository.findByStatus(status).stream()
+                .map(d -> toResponse(d, null))
+                .toList();
     }
 
-    public Optional<Delivery> getByTrackingNumber(String trackingNumber) {
-        return deliveryRepository.findByTrackingNumber(trackingNumber);
+    public DeliveryResponse getById(Long id) {
+        Delivery delivery = deliveryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
+        return toResponse(delivery, null);
     }
 
-    public List<Delivery> getByCustomerId(Long customerId) {
-        return deliveryRepository.findByCustomerId(customerId);
+    public DeliveryResponse getByTrackingNumber(String trackingNumber) {
+        Delivery delivery = deliveryRepository.findByTrackingNumber(trackingNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy vận đơn: " + trackingNumber));
+        return toResponse(delivery, null);
     }
 
-    public List<Delivery> getByStatus(String status) {
-        return deliveryRepository.findByStatus(status);
+    public List<DeliveryResponse> getByCustomerId(Long customerId) {
+        return deliveryRepository.findByCustomerId(customerId).stream()
+                .map(d -> toResponse(d, null))
+                .toList();
     }
 
-    public Delivery create(Delivery delivery) {
-        if (delivery.getServiceType() == null || delivery.getServiceType().getId() == null) {
-            throw new IllegalArgumentException("Loại dịch vụ vận chuyển không được để trống");
+    @Transactional
+    public DeliveryResponse create(DeliveryRequest request) {
+        // 1. Gọi Customer Service qua RestClient để kiểm tra và lấy thông tin khách hàng
+        CustomerResponse customer = customerClient.getById(request.customerId());
+        if (customer == null) {
+            throw new ResourceNotFoundException("Không tìm thấy khách hàng tại Customer Service: " + request.customerId());
+        }
+        if ("INACTIVE".equalsIgnoreCase(customer.status())) {
+            throw new IllegalArgumentException("Khách hàng đang ở trạng thái INACTIVE, không thể tạo đơn giao hàng");
         }
 
-        Long serviceTypeId = delivery.getServiceType().getId();
-        ServiceType serviceType = serviceTypeRepository.findById(serviceTypeId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy loại dịch vụ với ID: " + serviceTypeId));
-        delivery.setServiceType(serviceType);
+        // 2. Lấy gói dịch vụ vận chuyển
+        ServiceType serviceType = serviceTypeRepository.findById(request.serviceTypeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ: " + request.serviceTypeId()));
 
-        // Tự động tính cước phí nếu chưa có: basePrice + (weight * pricePerKg)
-        if (delivery.getTotalFee() == null) {
-            BigDecimal fee = serviceType.getBasePrice();
-            if (delivery.getWeightKg() != null && serviceType.getPricePerKg() != null) {
-                BigDecimal weightFee = serviceType.getPricePerKg().multiply(BigDecimal.valueOf(delivery.getWeightKg()));
-                fee = fee.add(weightFee);
+        // 3. Nếu chọn addressId từ sổ địa chỉ, gọi Customer Service lấy chi tiết địa chỉ nhận
+        CustomerAddressResponse selectedAddress = null;
+        if (request.addressId() != null) {
+            selectedAddress = customerClient.getAddressById(request.addressId());
+            if (selectedAddress == null || !Objects.equals(selectedAddress.customerId(), customer.id())) {
+                throw new IllegalArgumentException("Địa chỉ không thuộc về khách hàng đã chọn");
             }
-            delivery.setTotalFee(fee);
         }
 
-        return deliveryRepository.save(delivery);
+        Delivery delivery = new Delivery();
+        delivery.setCustomerId(customer.id());
+        delivery.setServiceType(serviceType);
+        applyDeliveryDetails(delivery, request, customer, selectedAddress);
+        delivery.setTotalFee(calculateFee(serviceType, request.weightKg()));
+
+        Delivery saved = deliveryRepository.save(delivery);
+        return toResponse(saved, customer);
     }
 
-    public Delivery update(Long id, Delivery details) {
+    @Transactional
+    public DeliveryResponse update(Long id, DeliveryRequest request) {
         Delivery existing = deliveryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn giao hàng với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
 
-        if (details.getServiceType() != null && details.getServiceType().getId() != null) {
-            ServiceType serviceType = serviceTypeRepository.findById(details.getServiceType().getId())
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy loại dịch vụ với ID: " + details.getServiceType().getId()));
-            existing.setServiceType(serviceType);
+        CustomerResponse customer = customerClient.getById(request.customerId());
+        if (customer == null) {
+            throw new ResourceNotFoundException("Không tìm thấy khách hàng tại Customer Service: " + request.customerId());
         }
 
-        existing.setSenderName(details.getSenderName());
-        existing.setSenderPhone(details.getSenderPhone());
-        existing.setSenderAddress(details.getSenderAddress());
-        existing.setReceiverName(details.getReceiverName());
-        existing.setReceiverPhone(details.getReceiverPhone());
-        existing.setReceiverAddress(details.getReceiverAddress());
-        existing.setWeightKg(details.getWeightKg());
-        if (details.getTotalFee() != null) {
-            existing.setTotalFee(details.getTotalFee());
-        }
-        if (details.getStatus() != null) {
-            existing.setStatus(details.getStatus());
-        }
-        existing.setNote(details.getNote());
+        ServiceType serviceType = serviceTypeRepository.findById(request.serviceTypeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ: " + request.serviceTypeId()));
 
-        return deliveryRepository.save(existing);
+        CustomerAddressResponse selectedAddress = null;
+        if (request.addressId() != null) {
+            selectedAddress = customerClient.getAddressById(request.addressId());
+            if (selectedAddress == null || !Objects.equals(selectedAddress.customerId(), customer.id())) {
+                throw new IllegalArgumentException("Địa chỉ không thuộc về khách hàng đã chọn");
+            }
+        }
+
+        existing.setCustomerId(customer.id());
+        existing.setServiceType(serviceType);
+        applyDeliveryDetails(existing, request, customer, selectedAddress);
+        existing.setTotalFee(calculateFee(serviceType, request.weightKg()));
+
+        return toResponse(deliveryRepository.save(existing), customer);
     }
 
-    public Delivery updateStatus(Long id, String status) {
+    @Transactional
+    public DeliveryResponse updateStatus(Long id, String status) {
         Delivery existing = deliveryRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn giao hàng với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
         existing.setStatus(status);
-        return deliveryRepository.save(existing);
+        return toResponse(deliveryRepository.save(existing), null);
     }
 
+    @Transactional
     public void delete(Long id) {
         if (!deliveryRepository.existsById(id)) {
-            throw new RuntimeException("Không tìm thấy đơn giao hàng với ID: " + id);
+            throw new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id);
         }
         deliveryRepository.deleteById(id);
+    }
+
+    private void applyDeliveryDetails(
+            Delivery delivery,
+            DeliveryRequest request,
+            CustomerResponse customer,
+            CustomerAddressResponse selectedAddress) {
+
+        String senderName = firstNonBlank(request.senderName(), customer.fullName());
+        String senderPhone = firstNonBlank(request.senderPhone(), customer.phone());
+
+        String receiverName = firstNonBlank(
+                request.receiverName(),
+                selectedAddress != null ? selectedAddress.receiverName() : null
+        );
+        String receiverPhone = firstNonBlank(
+                request.receiverPhone(),
+                selectedAddress != null ? selectedAddress.receiverPhone() : null
+        );
+        String receiverAddress = firstNonBlank(
+                request.receiverAddress(),
+                selectedAddress != null ? formatAddress(selectedAddress) : null
+        );
+
+        if (isBlank(receiverName) || isBlank(receiverPhone) || isBlank(receiverAddress)) {
+            throw new IllegalArgumentException("Thông tin người nhận (tên, số điện thoại, địa chỉ) không được để trống");
+        }
+
+        delivery.setSenderName(senderName);
+        delivery.setSenderPhone(senderPhone);
+        delivery.setSenderAddress(request.senderAddress().trim());
+        delivery.setReceiverName(receiverName);
+        delivery.setReceiverPhone(receiverPhone);
+        delivery.setReceiverAddress(receiverAddress);
+        delivery.setWeightKg(request.weightKg());
+        delivery.setNote(request.note() != null ? request.note().trim() : null);
+    }
+
+    private BigDecimal calculateFee(ServiceType serviceType, Double weightKg) {
+        BigDecimal fee = serviceType.getBasePrice() != null ? serviceType.getBasePrice() : BigDecimal.ZERO;
+        if (weightKg != null && serviceType.getPricePerKg() != null) {
+            BigDecimal weightFee = serviceType.getPricePerKg().multiply(BigDecimal.valueOf(weightKg));
+            fee = fee.add(weightFee);
+        }
+        return fee.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private String formatAddress(CustomerAddressResponse addr) {
+        return Stream.of(addr.addressLine(), addr.ward(), addr.district(), addr.city())
+                .filter(s -> s != null && !s.isBlank())
+                .collect(Collectors.joining(", "));
+    }
+
+    private String firstNonBlank(String primary, String fallback) {
+        if (primary != null && !primary.isBlank()) {
+            return primary.trim();
+        }
+        return fallback != null ? fallback.trim() : null;
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private DeliveryResponse toResponse(Delivery d, CustomerResponse customer) {
+        ServiceType st = d.getServiceType();
+        return new DeliveryResponse(
+                d.getId(),
+                d.getTrackingNumber(),
+                d.getCustomerId(),
+                customer != null ? customer.fullName() : d.getSenderName(),
+                customer != null ? customer.phone() : d.getSenderPhone(),
+                st != null ? st.getId() : null,
+                st != null ? st.getName() : null,
+                st != null ? st.getCode() : null,
+                d.getSenderName(),
+                d.getSenderPhone(),
+                d.getSenderAddress(),
+                d.getReceiverName(),
+                d.getReceiverPhone(),
+                d.getReceiverAddress(),
+                d.getWeightKg(),
+                d.getTotalFee(),
+                d.getStatus(),
+                d.getNote(),
+                d.getCreatedAt(),
+                d.getUpdatedAt()
+        );
     }
 }

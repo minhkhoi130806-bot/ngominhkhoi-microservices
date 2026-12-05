@@ -1,0 +1,135 @@
+{
+	"info": {
+		"_postman_id": "lab03-microservices-delivery",
+		"name": "Lab 03 - RestClient & Giao Tiếp Microservices",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Câu A - Test Validation & Exception Handling",
+			"item": [
+				{
+					"name": "A1. Tạo khách hàng lỗi Validation (400 Bad Request)",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"fullName\": \"\",\n    \"email\": \"sai-dinh-dang\",\n    \"phone\": \"123\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8081/api/customers",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customers"]
+						}
+					}
+				},
+				{
+					"name": "A2. Lấy khách hàng không tồn tại (404 Not Found)",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "http://localhost:8081/api/customers/9999",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8081",
+							"path": ["api", "customers", "9999"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Câu B - Test RestClient (Delivery -> Customer)",
+			"item": [
+				{
+					"name": "B1. Delivery gọi Customer lấy thông tin khách ID=1 (200 OK)",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries/customer-info/1",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries", "customer-info", "1"]
+						}
+					}
+				},
+				{
+					"name": "B2. Delivery gọi Customer ID không tồn tại (404 Not Found)",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries/customer-info/9999",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries", "customer-info", "9999"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Câu C - Nghiệp vụ liên Microservices (Tạo đơn giao hàng)",
+			"item": [
+				{
+					"name": "C1. Tạo đơn giao hàng dùng addressId từ Customer Service (201 Created)",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"customerId\": 1,\n    \"serviceTypeId\": 1,\n    \"addressId\": 1,\n    \"senderAddress\": \"227 Nguyễn Văn Cừ, Q5, TP.HCM\",\n    \"weightKg\": 2.5,\n    \"note\": \"Giao giờ hành chính\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries"]
+						}
+					}
+				},
+				{
+					"name": "C2. Tạo đơn giao hàng nhập tay người nhận (201 Created)",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"customerId\": 1,\n    \"serviceTypeId\": 3,\n    \"senderName\": \"Ngô Minh Khôi\",\n    \"senderPhone\": \"0901234567\",\n    \"senderAddress\": \"227 Nguyễn Văn Cừ, Q5, TP.HCM\",\n    \"receiverName\": \"Trần Bảo Ngọc\",\n    \"receiverPhone\": \"0902345678\",\n    \"receiverAddress\": \"145 Cách Mạng Tháng 8, Q3, TP.HCM\",\n    \"weightKg\": 1.5,\n    \"note\": \"Hỏa tốc 2h\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries"]
+						}
+					}
+				},
+				{
+					"name": "C3. Cập nhật trạng thái đơn (PATCH)",
+					"request": {
+						"method": "PATCH",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"IN_TRANSIT\"\n}"
+						},
+						"url": {
+							"raw": "http://localhost:8082/api/deliveries/1/status",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8082",
+							"path": ["api", "deliveries", "1", "status"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

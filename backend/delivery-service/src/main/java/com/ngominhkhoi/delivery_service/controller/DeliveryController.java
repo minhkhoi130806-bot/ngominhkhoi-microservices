@@ -1,7 +1,9 @@
 package com.ngominhkhoi.delivery_service.controller;
 
 import com.ngominhkhoi.delivery_service.dto.CustomerResponse;
-import com.ngominhkhoi.delivery_service.entity.Delivery;
+import com.ngominhkhoi.delivery_service.dto.DeliveryRequest;
+import com.ngominhkhoi.delivery_service.dto.DeliveryResponse;
+import com.ngominhkhoi.delivery_service.dto.DeliveryStatusRequest;
 import com.ngominhkhoi.delivery_service.service.DeliveryService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -9,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/deliveries")
@@ -22,7 +23,7 @@ public class DeliveryController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Delivery>> getAllDeliveries(
+    public ResponseEntity<List<DeliveryResponse>> getAllDeliveries(
             @RequestParam(required = false) String status) {
         if (status != null && !status.isBlank()) {
             return ResponseEntity.ok(deliveryService.getByStatus(status));
@@ -31,17 +32,13 @@ public class DeliveryController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Delivery> getDeliveryById(@PathVariable Long id) {
-        return deliveryService.getById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<DeliveryResponse> getDeliveryById(@PathVariable Long id) {
+        return ResponseEntity.ok(deliveryService.getById(id));
     }
 
     @GetMapping("/tracking/{trackingNumber}")
-    public ResponseEntity<Delivery> getDeliveryByTrackingNumber(@PathVariable String trackingNumber) {
-        return deliveryService.getByTrackingNumber(trackingNumber)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<DeliveryResponse> getDeliveryByTrackingNumber(@PathVariable String trackingNumber) {
+        return ResponseEntity.ok(deliveryService.getByTrackingNumber(trackingNumber));
     }
 
     @GetMapping("/customer-info/{customerId}")
@@ -50,55 +47,33 @@ public class DeliveryController {
     }
 
     @GetMapping("/customer/{customerId}")
-    public ResponseEntity<List<Delivery>> getDeliveriesByCustomerId(@PathVariable Long customerId) {
+    public ResponseEntity<List<DeliveryResponse>> getDeliveriesByCustomerId(@PathVariable Long customerId) {
         return ResponseEntity.ok(deliveryService.getByCustomerId(customerId));
     }
 
     @PostMapping
-    public ResponseEntity<?> createDelivery(@Valid @RequestBody Delivery delivery) {
-        try {
-            Delivery created = deliveryService.create(delivery);
-            return ResponseEntity.status(HttpStatus.CREATED).body(created);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<DeliveryResponse> createDelivery(@Valid @RequestBody DeliveryRequest request) {
+        DeliveryResponse created = deliveryService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateDelivery(@PathVariable Long id, @Valid @RequestBody Delivery delivery) {
-        try {
-            Delivery updated = deliveryService.update(id, delivery);
-            return ResponseEntity.ok(updated);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<DeliveryResponse> updateDelivery(
+            @PathVariable Long id,
+            @Valid @RequestBody DeliveryRequest request) {
+        return ResponseEntity.ok(deliveryService.update(id, request));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<?> updateDeliveryStatus(
+    public ResponseEntity<DeliveryResponse> updateDeliveryStatus(
             @PathVariable Long id,
-            @RequestBody Map<String, String> statusBody) {
-        String status = statusBody.get("status");
-        if (status == null || status.isBlank()) {
-            return ResponseEntity.badRequest().body("Status không được để trống");
-        }
-        try {
-            Delivery updated = deliveryService.updateStatus(id, status);
-            return ResponseEntity.ok(updated);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+            @Valid @RequestBody DeliveryStatusRequest request) {
+        return ResponseEntity.ok(deliveryService.updateStatus(id, request.status()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteDelivery(@PathVariable Long id) {
-        try {
-            deliveryService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<Void> deleteDelivery(@PathVariable Long id) {
+        deliveryService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }
