@@ -1,5 +1,6 @@
 package com.ngominhkhoi.delivery_service.controller;
 
+import com.ngominhkhoi.delivery_service.dto.CustomerResponse;
 import com.ngominhkhoi.delivery_service.entity.Delivery;
 import com.ngominhkhoi.delivery_service.service.DeliveryService;
 import jakarta.validation.Valid;
@@ -41,6 +42,11 @@ public class DeliveryController {
         return deliveryService.getByTrackingNumber(trackingNumber)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/customer-info/{customerId}")
+    public ResponseEntity<CustomerResponse> getCustomerInfo(@PathVariable Long customerId) {
+        return ResponseEntity.ok(deliveryService.getCustomer(customerId));
     }
 
     @GetMapping("/customer/{customerId}")

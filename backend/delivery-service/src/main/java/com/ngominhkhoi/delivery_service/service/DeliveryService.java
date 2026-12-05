@@ -1,5 +1,7 @@
 package com.ngominhkhoi.delivery_service.service;
 
+import com.ngominhkhoi.delivery_service.client.CustomerClient;
+import com.ngominhkhoi.delivery_service.dto.CustomerResponse;
 import com.ngominhkhoi.delivery_service.entity.Delivery;
 import com.ngominhkhoi.delivery_service.entity.ServiceType;
 import com.ngominhkhoi.delivery_service.repository.DeliveryRepository;
@@ -15,10 +17,19 @@ public class DeliveryService {
 
     private final DeliveryRepository deliveryRepository;
     private final ServiceTypeRepository serviceTypeRepository;
+    private final CustomerClient customerClient;
 
-    public DeliveryService(DeliveryRepository deliveryRepository, ServiceTypeRepository serviceTypeRepository) {
+    public DeliveryService(
+            DeliveryRepository deliveryRepository,
+            ServiceTypeRepository serviceTypeRepository,
+            CustomerClient customerClient) {
         this.deliveryRepository = deliveryRepository;
         this.serviceTypeRepository = serviceTypeRepository;
+        this.customerClient = customerClient;
+    }
+
+    public CustomerResponse getCustomer(Long customerId) {
+        return customerClient.getById(customerId);
     }
 
     public List<Delivery> getAll() {
