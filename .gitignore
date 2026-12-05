@@ -1,6 +1,10 @@
-# Maven build artifacts
+# Maven & Frontend build artifacts
 target/
 **/target/
+node_modules/
+**/node_modules/
+dist/
+**/dist/
 
 # IDE files
 .idea/
