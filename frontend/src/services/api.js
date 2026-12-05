@@ -24,3 +24,8 @@ export function extractErrorMessage(error, fallback = "Đã có lỗi xảy ra")
   }
   return data.message || fallback;
 }
+
+export function extractFieldErrors(error) {
+  const errors = error?.response?.data?.errors;
+  return errors && typeof errors === "object" ? errors : {};
+}

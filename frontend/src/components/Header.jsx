@@ -19,6 +19,9 @@ export default function Header() {
           <NavLink to="/tracking" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
             Tra cứu vận đơn
           </NavLink>
+          <NavLink to="/addresses" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+            Sổ địa chỉ
+          </NavLink>
           <NavLink to="/admin" className="nav-link nav-link-admin">
             Quản trị (Admin)
           </NavLink>
