@@ -1,4 +1,5 @@
 -- Dữ liệu mẫu cho Customer Service (MySQL - customer_db)
+SET NAMES utf8mb4;
 USE customer_db;
 
 INSERT INTO customers (full_name, email, phone, status, created_at)
@@ -12,6 +13,10 @@ VALUES
 ON DUPLICATE KEY UPDATE
     full_name = VALUES(full_name),
     status = VALUES(status);
+
+-- Xóa các bản ghi địa chỉ bị lỗi font '?' trước đó (nếu có) rồi nạp lại chuẩn UTF-8
+DELETE FROM customer_addresses
+WHERE receiver_name LIKE '%?%' OR address_line LIKE '%?%' OR city LIKE '%?%';
 
 INSERT INTO customer_addresses (customer_id, receiver_name, receiver_phone, address_line, ward, district, city, is_default)
 SELECT c.id, 'Ngô Minh Khôi', '0901234567', '227 Nguyễn Văn Cừ', 'Phường 4', 'Quận 5', 'TP. Hồ Chí Minh', TRUE

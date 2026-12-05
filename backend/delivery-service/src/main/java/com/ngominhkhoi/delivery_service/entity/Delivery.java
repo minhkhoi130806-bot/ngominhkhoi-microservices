@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.Nationalized;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,6 +30,7 @@ public class Delivery {
     private ServiceType serviceType;
 
     @NotBlank(message = "Tên người gửi không được để trống")
+    @Nationalized
     @Column(name = "sender_name", nullable = false)
     private String senderName;
 
@@ -37,10 +39,12 @@ public class Delivery {
     private String senderPhone;
 
     @NotBlank(message = "Địa chỉ người gửi không được để trống")
+    @Nationalized
     @Column(name = "sender_address", nullable = false)
     private String senderAddress;
 
     @NotBlank(message = "Tên người nhận không được để trống")
+    @Nationalized
     @Column(name = "receiver_name", nullable = false)
     private String receiverName;
 
@@ -49,6 +53,7 @@ public class Delivery {
     private String receiverPhone;
 
     @NotBlank(message = "Địa chỉ người nhận không được để trống")
+    @Nationalized
     @Column(name = "receiver_address", nullable = false)
     private String receiverAddress;
 
@@ -64,6 +69,7 @@ public class Delivery {
     @Column(name = "status")
     private String status = "PENDING"; // PENDING, PICKED_UP, IN_TRANSIT, DELIVERED, CANCELLED
 
+    @Nationalized
     @Column(name = "note")
     private String note;
 

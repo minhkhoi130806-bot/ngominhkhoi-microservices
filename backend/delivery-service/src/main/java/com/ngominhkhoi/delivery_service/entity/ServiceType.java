@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.Nationalized;
 
 import java.math.BigDecimal;
 
@@ -16,6 +17,7 @@ public class ServiceType {
     private Long id;
 
     @NotBlank(message = "Tên loại dịch vụ không được để trống")
+    @Nationalized
     @Column(name = "name", nullable = false)
     private String name;
 
@@ -35,6 +37,7 @@ public class ServiceType {
     @Column(name = "estimated_hours")
     private Integer estimatedHours;
 
+    @Nationalized
     @Column(name = "description", length = 500)
     private String description;
 
