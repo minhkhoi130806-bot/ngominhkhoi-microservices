@@ -1,6 +1,7 @@
 package com.ngominhkhoi.customer_service.controller;
 
-import com.ngominhkhoi.customer_service.entity.CustomerAddress;
+import com.ngominhkhoi.customer_service.dto.CustomerAddressRequest;
+import com.ngominhkhoi.customer_service.dto.CustomerAddressResponse;
 import com.ngominhkhoi.customer_service.service.CustomerAddressService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,53 +21,38 @@ public class CustomerAddressController {
     }
 
     @GetMapping
-    public ResponseEntity<List<CustomerAddress>> getAllAddresses() {
+    public ResponseEntity<List<CustomerAddressResponse>> getAllAddresses() {
         return ResponseEntity.ok(addressService.getAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CustomerAddress> getAddressById(@PathVariable Long id) {
-        return addressService.getById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<CustomerAddressResponse> getAddressById(@PathVariable Long id) {
+        return ResponseEntity.ok(addressService.getById(id));
     }
 
     @GetMapping("/customer/{customerId}")
-    public ResponseEntity<List<CustomerAddress>> getAddressesByCustomerId(@PathVariable Long customerId) {
+    public ResponseEntity<List<CustomerAddressResponse>> getAddressesByCustomerId(@PathVariable Long customerId) {
         return ResponseEntity.ok(addressService.getByCustomerId(customerId));
     }
 
     @PostMapping("/customer/{customerId}")
-    public ResponseEntity<?> createAddress(
+    public ResponseEntity<CustomerAddressResponse> createAddress(
             @PathVariable Long customerId,
-            @Valid @RequestBody CustomerAddress address) {
-        try {
-            CustomerAddress created = addressService.create(customerId, address);
-            return ResponseEntity.status(HttpStatus.CREATED).body(created);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+            @Valid @RequestBody CustomerAddressRequest request) {
+        CustomerAddressResponse created = addressService.create(customerId, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateAddress(
+    public ResponseEntity<CustomerAddressResponse> updateAddress(
             @PathVariable Long id,
-            @Valid @RequestBody CustomerAddress address) {
-        try {
-            CustomerAddress updated = addressService.update(id, address);
-            return ResponseEntity.ok(updated);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+            @Valid @RequestBody CustomerAddressRequest request) {
+        return ResponseEntity.ok(addressService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteAddress(@PathVariable Long id) {
-        try {
-            addressService.delete(id);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<Void> deleteAddress(@PathVariable Long id) {
+        addressService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

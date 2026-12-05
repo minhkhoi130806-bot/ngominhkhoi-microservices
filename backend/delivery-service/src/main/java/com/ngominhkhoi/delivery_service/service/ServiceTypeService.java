@@ -1,11 +1,14 @@
 package com.ngominhkhoi.delivery_service.service;
 
+import com.ngominhkhoi.delivery_service.dto.ServiceTypeRequest;
+import com.ngominhkhoi.delivery_service.dto.ServiceTypeResponse;
 import com.ngominhkhoi.delivery_service.entity.ServiceType;
+import com.ngominhkhoi.delivery_service.exception.ResourceNotFoundException;
 import com.ngominhkhoi.delivery_service.repository.ServiceTypeRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ServiceTypeService {
@@ -16,43 +19,70 @@ public class ServiceTypeService {
         this.repository = repository;
     }
 
-    public List<ServiceType> getAll() {
-        return repository.findAll();
+    public static ServiceTypeResponse toResponse(ServiceType serviceType) {
+        return new ServiceTypeResponse(
+                serviceType.getId(),
+                serviceType.getName(),
+                serviceType.getCode(),
+                serviceType.getBasePrice(),
+                serviceType.getPricePerKg(),
+                serviceType.getEstimatedHours(),
+                serviceType.getDescription()
+        );
     }
 
-    public Optional<ServiceType> getById(Long id) {
-        return repository.findById(id);
+    public List<ServiceTypeResponse> getAll() {
+        return repository.findAll().stream()
+                .map(ServiceTypeService::toResponse)
+                .toList();
     }
 
-    public ServiceType create(ServiceType serviceType) {
-        if (repository.existsByCode(serviceType.getCode())) {
-            throw new IllegalArgumentException("Mã loại dịch vụ đã tồn tại: " + serviceType.getCode());
+    public ServiceTypeResponse getById(Long id) {
+        ServiceType serviceType = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ: " + id));
+        return toResponse(serviceType);
+    }
+
+    @Transactional
+    public ServiceTypeResponse create(ServiceTypeRequest request) {
+        String code = request.code().trim().toUpperCase();
+        if (repository.existsByCode(code)) {
+            throw new IllegalArgumentException("Mã loại dịch vụ đã tồn tại: " + code);
         }
-        return repository.save(serviceType);
+
+        ServiceType entity = new ServiceType();
+        applyRequest(entity, request, code);
+        return toResponse(repository.save(entity));
     }
 
-    public ServiceType update(Long id, ServiceType details) {
+    @Transactional
+    public ServiceTypeResponse update(Long id, ServiceTypeRequest request) {
         ServiceType existing = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy loại dịch vụ với ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy loại dịch vụ: " + id));
 
-        if (!existing.getCode().equals(details.getCode()) && repository.existsByCode(details.getCode())) {
-            throw new IllegalArgumentException("Mã loại dịch vụ đã tồn tại: " + details.getCode());
+        String code = request.code().trim().toUpperCase();
+        if (!existing.getCode().equals(code) && repository.existsByCode(code)) {
+            throw new IllegalArgumentException("Mã loại dịch vụ đã tồn tại: " + code);
         }
 
-        existing.setName(details.getName());
-        existing.setCode(details.getCode());
-        existing.setBasePrice(details.getBasePrice());
-        existing.setPricePerKg(details.getPricePerKg());
-        existing.setEstimatedHours(details.getEstimatedHours());
-        existing.setDescription(details.getDescription());
-
-        return repository.save(existing);
+        applyRequest(existing, request, code);
+        return toResponse(repository.save(existing));
     }
 
+    @Transactional
     public void delete(Long id) {
         if (!repository.existsById(id)) {
-            throw new RuntimeException("Không tìm thấy loại dịch vụ với ID: " + id);
+            throw new ResourceNotFoundException("Không tìm thấy loại dịch vụ: " + id);
         }
         repository.deleteById(id);
+    }
+
+    private void applyRequest(ServiceType entity, ServiceTypeRequest request, String normalizedCode) {
+        entity.setName(request.name().trim());
+        entity.setCode(normalizedCode);
+        entity.setBasePrice(request.basePrice());
+        entity.setPricePerKg(request.pricePerKg());
+        entity.setEstimatedHours(request.estimatedHours());
+        entity.setDescription(request.description() != null ? request.description().trim() : null);
     }
 }
