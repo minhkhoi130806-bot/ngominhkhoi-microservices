@@ -3,11 +3,13 @@ package com.ngominhkhoi.delivery_service.service;
 import com.ngominhkhoi.delivery_service.client.CustomerClient;
 import com.ngominhkhoi.delivery_service.dto.CustomerAddressResponse;
 import com.ngominhkhoi.delivery_service.dto.CustomerResponse;
+import com.ngominhkhoi.delivery_service.dto.DeliveryEventMessage;
 import com.ngominhkhoi.delivery_service.dto.DeliveryRequest;
 import com.ngominhkhoi.delivery_service.dto.DeliveryResponse;
 import com.ngominhkhoi.delivery_service.entity.Delivery;
 import com.ngominhkhoi.delivery_service.entity.ServiceType;
 import com.ngominhkhoi.delivery_service.exception.ResourceNotFoundException;
+import com.ngominhkhoi.delivery_service.messaging.DeliveryEventProducer;
 import com.ngominhkhoi.delivery_service.repository.DeliveryRepository;
 import com.ngominhkhoi.delivery_service.repository.ServiceTypeRepository;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -26,14 +29,17 @@ public class DeliveryService {
     private final DeliveryRepository deliveryRepository;
     private final ServiceTypeRepository serviceTypeRepository;
     private final CustomerClient customerClient;
+    private final DeliveryEventProducer deliveryEventProducer;
 
     public DeliveryService(
             DeliveryRepository deliveryRepository,
             ServiceTypeRepository serviceTypeRepository,
-            CustomerClient customerClient) {
+            CustomerClient customerClient,
+            DeliveryEventProducer deliveryEventProducer) {
         this.deliveryRepository = deliveryRepository;
         this.serviceTypeRepository = serviceTypeRepository;
         this.customerClient = customerClient;
+        this.deliveryEventProducer = deliveryEventProducer;
     }
 
     public CustomerResponse getCustomer(Long customerId) {
@@ -101,6 +107,15 @@ public class DeliveryService {
         delivery.setTotalFee(calculateFee(serviceType, request.weightKg()));
 
         Delivery saved = deliveryRepository.save(delivery);
+        deliveryEventProducer.sendDeliveryEvent(new DeliveryEventMessage(
+                saved.getId(),
+                saved.getTrackingNumber(),
+                saved.getCustomerId(),
+                saved.getStatus(),
+                saved.getTotalFee(),
+                "DELIVERY_CREATED",
+                LocalDateTime.now()
+        ));
         return toResponse(saved, customer);
     }
 
@@ -138,7 +153,17 @@ public class DeliveryService {
         Delivery existing = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
         existing.setStatus(status);
-        return toResponse(deliveryRepository.save(existing), null);
+        Delivery saved = deliveryRepository.save(existing);
+        deliveryEventProducer.sendDeliveryEvent(new DeliveryEventMessage(
+                saved.getId(),
+                saved.getTrackingNumber(),
+                saved.getCustomerId(),
+                saved.getStatus(),
+                saved.getTotalFee(),
+                "DELIVERY_STATUS_UPDATED",
+                LocalDateTime.now()
+        ));
+        return toResponse(saved, null);
     }
 
     @Transactional

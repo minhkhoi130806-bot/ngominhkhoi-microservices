@@ -2,6 +2,8 @@ package com.ngominhkhoi.customer_service.controller;
 
 import com.ngominhkhoi.customer_service.dto.CustomerRequest;
 import com.ngominhkhoi.customer_service.dto.CustomerResponse;
+import com.ngominhkhoi.customer_service.entity.CustomerDeliveryLog;
+import com.ngominhkhoi.customer_service.repository.CustomerDeliveryLogRepository;
 import com.ngominhkhoi.customer_service.service.CustomerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,9 +17,13 @@ import java.util.List;
 public class CustomerController {
 
     private final CustomerService customerService;
+    private final CustomerDeliveryLogRepository deliveryLogRepository;
 
-    public CustomerController(CustomerService customerService) {
+    public CustomerController(
+            CustomerService customerService,
+            CustomerDeliveryLogRepository deliveryLogRepository) {
         this.customerService = customerService;
+        this.deliveryLogRepository = deliveryLogRepository;
     }
 
     @GetMapping
@@ -28,6 +34,11 @@ public class CustomerController {
     @GetMapping("/{id}")
     public ResponseEntity<CustomerResponse> getCustomerById(@PathVariable Long id) {
         return ResponseEntity.ok(customerService.getById(id));
+    }
+
+    @GetMapping("/{id}/delivery-logs")
+    public ResponseEntity<List<CustomerDeliveryLog>> getCustomerDeliveryLogs(@PathVariable Long id) {
+        return ResponseEntity.ok(deliveryLogRepository.findByCustomerIdOrderByProcessedAtDesc(id));
     }
 
     @PostMapping
