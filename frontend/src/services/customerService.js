@@ -20,4 +20,8 @@ export const customerService = {
   remove: async (id) => {
     await customerApi.delete(`/customers/${id}`);
   },
+  getDeliveryLogs: async (id) => {
+    const res = await customerApi.get(`/customers/${id}/delivery-logs`);
+    return res.data;
+  },
 };

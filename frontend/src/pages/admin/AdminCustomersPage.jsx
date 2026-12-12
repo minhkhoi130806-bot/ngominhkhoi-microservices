@@ -16,9 +16,10 @@ export default function AdminCustomersPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Selected customer for address book management
+  // Selected customer for address book & RabbitMQ delivery logs
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [addresses, setAddresses] = useState([]);
+  const [deliveryLogs, setDeliveryLogs] = useState([]);
   const [addrForm, setAddrForm] = useState(EMPTY_ADDRESS);
   const [addrError, setAddrError] = useState("");
 
@@ -103,10 +104,14 @@ export default function AdminCustomersPage() {
     setAddrError("");
     setAddrForm({ ...EMPTY_ADDRESS, receiverName: customer.fullName, receiverPhone: customer.phone });
     try {
-      const list = await addressService.getByCustomerId(customer.id);
+      const [list, logs] = await Promise.all([
+        addressService.getByCustomerId(customer.id),
+        customerService.getDeliveryLogs(customer.id),
+      ]);
       setAddresses(list);
+      setDeliveryLogs(logs);
     } catch (err) {
-      setAddrError(extractErrorMessage(err, "Không tải được sổ địa chỉ"));
+      setAddrError(extractErrorMessage(err, "Không tải được sổ địa chỉ hoặc lịch sử giao hàng"));
     }
   }
 
@@ -356,6 +361,46 @@ export default function AdminCustomersPage() {
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+
+          <hr style={{ margin: "1.25rem 0", borderColor: "var(--border)" }} />
+
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
+            <h3 style={{ fontSize: "1rem", margin: 0 }}>
+              Lịch sử giao hàng đồng bộ qua RabbitMQ ({deliveryLogs.length})
+            </h3>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => openAddressPanel(selectedCustomer)}>
+              Làm mới
+            </button>
+          </div>
+
+          {deliveryLogs.length === 0 ? (
+            <p style={{ color: "var(--text-muted)" }}>Chưa có sự kiện giao hàng nào được đồng bộ.</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã vận đơn</th>
+                    <th>Sự kiện</th>
+                    <th>Trạng thái</th>
+                    <th>Tổng cước</th>
+                    <th>Thời gian nhận</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {deliveryLogs.map((log) => (
+                    <tr key={log.id}>
+                      <td><strong>{log.trackingNumber}</strong></td>
+                      <td>{log.eventType}</td>
+                      <td><StatusBadge status={log.status} /></td>
+                      <td>{log.totalFee != null ? `${Number(log.totalFee).toLocaleString("vi-VN")} đ` : "-"}</td>
+                      <td>{log.processedAt ? new Date(log.processedAt).toLocaleString("vi-VN") : "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

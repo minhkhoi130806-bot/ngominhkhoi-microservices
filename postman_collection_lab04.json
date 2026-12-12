@@ -1,0 +1,90 @@
+{
+  "info": {
+    "name": "Lab 04 - RabbitMQ Asynchronous Microservices",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Cau A & C - Demo Order (JSON RabbitMQ)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"to\": \"khachhang@example.com\",\n  \"subject\": \"Xac nhan don hang #DH001\",\n  \"body\": \"Don hang cua ban da duoc tiep nhan va dang xu ly.\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8082/api/demo/order",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8082",
+          "path": ["api", "demo", "order"]
+        }
+      }
+    },
+    {
+      "name": "Cau D - Tao don giao hang (RestClient + RabbitMQ)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": 1,\n  \"serviceTypeId\": 1,\n  \"senderAddress\": \"123 Le Loi, Q1, TP.HCM\",\n  \"receiverName\": \"Tran Thi Nhan\",\n  \"receiverPhone\": \"0912345678\",\n  \"receiverAddress\": \"456 Nguyen Hue, Q1, TP.HCM\",\n  \"weightKg\": 2.5,\n  \"note\": \"Giao hang trong gio hanh chinh\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8082/api/deliveries",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8082",
+          "path": ["api", "deliveries"]
+        }
+      }
+    },
+    {
+      "name": "Cau D - Cap nhat trang thai don (RabbitMQ Event)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"IN_TRANSIT\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8082/api/deliveries/1/status",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8082",
+          "path": ["api", "deliveries", "1", "status"]
+        }
+      }
+    },
+    {
+      "name": "Cau D - Xem lich su giao hang da dong bo (Customer Service)",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "http://localhost:8081/api/customers/1/delivery-logs",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8081",
+          "path": ["api", "customers", "1", "delivery-logs"]
+        }
+      }
+    }
+  ]
+}
