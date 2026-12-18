@@ -1,36 +1,38 @@
-# Đồ Án Lập Trình Web 3 - Spring Boot & Microservices
+# Đồ Án Lập Trình Web 3 - Spring Boot & Microservices (Giai Đoạn 1 - Lab 05)
 
-## Đề tài: Hệ Thống Quản Lý Vận Chuyển / Giao Hàng (SwiftShip Express)
-**Sinh viên thực hiện:** Ngô Minh Khôi
+## 1. Thông tin sinh viên & Đề tài
+- **Sinh viên thực hiện:** Ngô Minh Khôi
+- **MSSV:** 2124110139
+- **Đề tài:** Hệ thống Quản lý Vận chuyển / Giao hàng (**SwiftShip Express**)
 
----
+## 2. Danh sách Microservices, Port và Database
+| Thành phần | Port | Database / Công nghệ | Chức năng chính |
+| :--- | :---: | :--- | :--- |
+| `customer-service` | `8081` | MySQL (`customer_db`) | Quản lý khách hàng, sổ địa chỉ, lưu lịch sử giao hàng từ RabbitMQ |
+| `delivery-service` | `8082` | SQL Server (`delivery_db`) | Quản lý gói dịch vụ, đơn giao hàng, gọi `customer-service`, tác vụ định kỳ `@Scheduled` |
+| `frontend` | `5173` | ReactJS + Vite + Axios | Giao diện Client, Admin và Mock Authentication |
+| `RabbitMQ` | `5672` / `15672` | RabbitMQ Server | Message Broker trao đổi sự kiện đơn giao hàng & email thông báo |
 
-## 1. Cấu trúc dự án
-```
-ngominhkhoi-microservices/
-├── backend/
-│   ├── customer-service/     (Port: 8081 - MySQL: customer_db)
-│   └── delivery-service/     (Port: 8082 - SQL Server: delivery_db)
-├── database/
-│   ├── customer_db_seed.sql  (Dữ liệu mẫu cho MySQL)
-│   └── delivery_db_seed.sql  (Dữ liệu mẫu cho SQL Server)
-├── frontend/                 (ReactJS + Vite + Axios + React Router - Port: 5173)
-├── postman_collection_lab02.json
-├── postman_collection_lab03.json
-├── .gitignore
-└── README.md
-```
+## 3. Công nghệ sử dụng
+- **Backend:** Java, Spring Boot, Spring Data JPA, Spring RestClient, Spring AMQP (RabbitMQ), Jakarta Validation, SLF4J/Logback.
+- **Database:** MySQL (Customer Service), Microsoft SQL Server (Delivery Service).
+- **Frontend:** ReactJS, React Router, Axios, Vite.
+- **Kiểm thử & Tài liệu:** Postman Collection (Lab 02–04), `CHECKLIST.md`, `NgoMinhKhoi_2124110139.xlsx`.
 
-## 2. Chức năng đã hoàn thành (Lab 02 & Lab 03)
-1. **Customer Service** (Cổng `8081` - MySQL `customer_db`):
-   - DTO (`CustomerRequest`, `CustomerResponse`, `CustomerAddressRequest`, `CustomerAddressResponse`), Jakarta Validation và `GlobalExceptionHandler`.
-   - Cấu hình CORS tập trung (`CorsConfig`).
-   - REST API CRUD khách hàng (`/api/customers`) và sổ địa chỉ (`/api/customer-addresses`).
-2. **Delivery Service** (Cổng `8082` - SQL Server `delivery_db`):
-   - DTO (`ServiceTypeRequest/Response`, `DeliveryRequest/Response`, `DeliveryStatusRequest`), Jakarta Validation và `GlobalExceptionHandler`.
-   - Giao tiếp đồng bộ bằng **RestClient** (`CustomerClient`) gọi Customer Service để kiểm tra khách hàng, lấy thông tin địa chỉ nhận và xử lý lỗi liên service (`404`, `503`, `502`).
-   - Tự động tính tổng cước (`basePrice + weightKg * pricePerKg`) và sinh mã vận đơn `DEL-XXXXXX`.
-   - Cấu hình CORS tập trung (`CorsConfig`).
-3. **Frontend ReactJS** (Cổng `5173`):
-   - **Client (`/`, `/create-delivery`, `/tracking`, `/addresses`, `/delivery-success`)**: Xem gói dịch vụ, tạo đơn giao hàng liên Microservices kèm tính cước tự động, tra cứu vận đơn và quản lý sổ địa chỉ.
-   - **Admin (`/admin`, `/admin/customers`, `/admin/service-types`, `/admin/deliveries`)**: Dashboard thống kê và CRUD đầy đủ khách hàng, sổ địa chỉ, gói dịch vụ và điều phối trạng thái đơn giao hàng.
+## 4. Các chức năng và quy trình nghiệp vụ đã hoàn thành
+1. **CRUD đầy đủ cho 2 Microservices:**
+   - `customer-service`: `/api/customers` (có `/search` phân trang), `/api/customer-addresses`, `/api/customers/{id}/delivery-logs`.
+   - `delivery-service`: `/api/service-types`, `/api/deliveries` (có `/search` lọc & phân trang, `/tracking/{trackingNumber}`).
+2. **Giao tiếp đồng bộ (RestClient):**
+   - `delivery-service` gọi `customer-service` kiểm tra trạng thái khách hàng và lấy địa chỉ nhận khi tạo/sửa đơn; xử lý lỗi `404`, `502`, `503`.
+3. **Giao tiếp bất đồng bộ (RabbitMQ) & `@Scheduled`:**
+   - Gửi sự kiện tạo đơn / cập nhật trạng thái sang `customer-service` (có cơ chế chống xử lý trùng lặp Message).
+   - Tác vụ định kỳ `@Scheduled` kiểm tra đơn `PENDING` quá hạn và gửi thông báo qua RabbitMQ.
+4. **Quy trình nghiệp vụ chính (End-to-End):**
+   - Tiếp nhận đơn (`PENDING`) → Lấy hàng (`PICKED_UP`) → Đang giao (`IN_TRANSIT`) → Hoàn thành (`DELIVERED`) / Hủy (`CANCELLED`).
+   - Ràng buộc nghiệp vụ: không cho sửa đơn đã `IN_TRANSIT`/`DELIVERED`/`CANCELLED`, không cho xóa đơn đang giao hoặc đã hoàn thành.
+5. **Giao diện Web & Mock Authentication:**
+   - Giả lập tài khoản (`authService.js`, trang `/login`) với 3 vai trò `Admin`, `Customer`, `Driver`.
+   - Đầy đủ luồng Client (Trang chủ, Tạo đơn tự tính cước, Tra cứu vận đơn, Sổ địa chỉ) và Admin (Dashboard, Quản lý khách hàng, Gói dịch vụ, Điều phối đơn).
+
+> Xem chi tiết tiến độ tại [CHECKLIST.md](./CHECKLIST.md) và bảng kiểm thử tại `NgoMinhKhoi_2124110139.xlsx`.
