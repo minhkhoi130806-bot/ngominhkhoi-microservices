@@ -1,8 +1,19 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { getCurrentUser } from "../services/authService";
+import { AUTH_CHANGE_EVENT, getCurrentUser } from "../services/authService";
 
 export default function AdminLayout() {
-  const currentUser = getCurrentUser();
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+
+  useEffect(() => {
+    const syncUser = () => setCurrentUser(getCurrentUser());
+    window.addEventListener(AUTH_CHANGE_EVENT, syncUser);
+    window.addEventListener("storage", syncUser);
+    return () => {
+      window.removeEventListener(AUTH_CHANGE_EVENT, syncUser);
+      window.removeEventListener("storage", syncUser);
+    };
+  }, []);
 
   return (
     <div className="admin-shell">

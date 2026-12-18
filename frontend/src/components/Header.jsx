@@ -1,8 +1,19 @@
+import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { getCurrentUser } from "../services/authService";
+import { AUTH_CHANGE_EVENT, getCurrentUser } from "../services/authService";
 
 export default function Header() {
-  const currentUser = getCurrentUser();
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser());
+
+  useEffect(() => {
+    const syncUser = () => setCurrentUser(getCurrentUser());
+    window.addEventListener(AUTH_CHANGE_EVENT, syncUser);
+    window.addEventListener("storage", syncUser);
+    return () => {
+      window.removeEventListener(AUTH_CHANGE_EVENT, syncUser);
+      window.removeEventListener("storage", syncUser);
+    };
+  }, []);
 
   return (
     <header className="site-header">
