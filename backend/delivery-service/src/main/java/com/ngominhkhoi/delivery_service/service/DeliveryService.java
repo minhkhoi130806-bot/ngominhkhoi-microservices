@@ -12,6 +12,9 @@ import com.ngominhkhoi.delivery_service.exception.ResourceNotFoundException;
 import com.ngominhkhoi.delivery_service.messaging.DeliveryEventProducer;
 import com.ngominhkhoi.delivery_service.repository.DeliveryRepository;
 import com.ngominhkhoi.delivery_service.repository.ServiceTypeRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,6 +59,16 @@ public class DeliveryService {
         return deliveryRepository.findByStatus(status).stream()
                 .map(d -> toResponse(d, null))
                 .toList();
+    }
+
+    public Page<DeliveryResponse> search(String keyword, String status, int page, int size) {
+        String normalizedKeyword = keyword != null ? keyword.trim() : null;
+        String normalizedStatus = status != null ? status.trim() : null;
+        return deliveryRepository.searchDeliveries(
+                        normalizedKeyword,
+                        normalizedStatus,
+                        PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by("createdAt").descending()))
+                .map(d -> toResponse(d, null));
     }
 
     public DeliveryResponse getById(Long id) {

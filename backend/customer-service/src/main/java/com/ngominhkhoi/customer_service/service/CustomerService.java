@@ -7,6 +7,9 @@ import com.ngominhkhoi.customer_service.entity.Customer;
 import com.ngominhkhoi.customer_service.entity.CustomerAddress;
 import com.ngominhkhoi.customer_service.exception.ResourceNotFoundException;
 import com.ngominhkhoi.customer_service.repository.CustomerRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +60,14 @@ public class CustomerService {
         return repository.findAll().stream()
                 .map(CustomerService::toResponse)
                 .toList();
+    }
+
+    public Page<CustomerResponse> search(String keyword, int page, int size) {
+        String normalized = keyword != null ? keyword.trim() : null;
+        return repository.searchCustomers(
+                        normalized,
+                        PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), Sort.by("id").descending()))
+                .map(CustomerService::toResponse);
     }
 
     public CustomerResponse getById(Long id) {

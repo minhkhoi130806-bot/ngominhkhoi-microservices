@@ -6,6 +6,7 @@ import com.ngominhkhoi.customer_service.entity.CustomerDeliveryLog;
 import com.ngominhkhoi.customer_service.repository.CustomerDeliveryLogRepository;
 import com.ngominhkhoi.customer_service.service.CustomerService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +30,14 @@ public class CustomerController {
     @GetMapping
     public ResponseEntity<List<CustomerResponse>> getAllCustomers() {
         return ResponseEntity.ok(customerService.getAll());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<Page<CustomerResponse>> searchCustomers(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(customerService.search(keyword, page, size));
     }
 
     @GetMapping("/{id}")

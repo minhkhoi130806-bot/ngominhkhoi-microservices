@@ -6,6 +6,7 @@ import com.ngominhkhoi.delivery_service.dto.DeliveryResponse;
 import com.ngominhkhoi.delivery_service.dto.DeliveryStatusRequest;
 import com.ngominhkhoi.delivery_service.service.DeliveryService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +30,15 @@ public class DeliveryController {
             return ResponseEntity.ok(deliveryService.getByStatus(status));
         }
         return ResponseEntity.ok(deliveryService.getAll());
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<Page<DeliveryResponse>> searchDeliveries(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(deliveryService.search(keyword, status, page, size));
     }
 
     @GetMapping("/{id}")
