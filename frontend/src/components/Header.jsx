@@ -1,6 +1,9 @@
 import { NavLink } from "react-router-dom";
+import { getCurrentUser } from "../services/authService";
 
 export default function Header() {
+  const currentUser = getCurrentUser();
+
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -24,6 +27,9 @@ export default function Header() {
           </NavLink>
           <NavLink to="/admin" className="nav-link nav-link-admin">
             Quản trị (Admin)
+          </NavLink>
+          <NavLink to="/login" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+            {currentUser.fullName} ({currentUser.role})
           </NavLink>
         </nav>
       </div>

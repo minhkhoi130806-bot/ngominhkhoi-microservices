@@ -1,10 +1,16 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { getCurrentUser } from "../services/authService";
 
 export default function AdminLayout() {
+  const currentUser = getCurrentUser();
+
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <div className="admin-sidebar-title">SwiftShip Admin</div>
+        <div style={{ fontSize: "0.8rem", color: "#94a3b8", padding: "0 0.75rem 0.75rem" }}>
+          {currentUser.fullName} ({currentUser.role})
+        </div>
         <NavLink to="/admin" end className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           Tổng quan (Dashboard)
         </NavLink>

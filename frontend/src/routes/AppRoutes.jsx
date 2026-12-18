@@ -10,6 +10,7 @@ import CreateDeliveryPage from "../pages/client/CreateDeliveryPage";
 import DeliverySuccessPage from "../pages/client/DeliverySuccessPage";
 import HomePage from "../pages/client/HomePage";
 import TrackDeliveryPage from "../pages/client/TrackDeliveryPage";
+import LoginPage from "../pages/LoginPage";
 
 export default function AppRoutes() {
   return (
@@ -21,6 +22,7 @@ export default function AppRoutes() {
           <Route path="/delivery-success" element={<DeliverySuccessPage />} />
           <Route path="/tracking" element={<TrackDeliveryPage />} />
           <Route path="/addresses" element={<AddressBookPage />} />
+          <Route path="/login" element={<LoginPage />} />
         </Route>
 
         <Route path="/admin" element={<AdminLayout />}>
