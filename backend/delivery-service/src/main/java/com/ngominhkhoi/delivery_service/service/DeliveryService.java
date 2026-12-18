@@ -23,11 +23,17 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
 public class DeliveryService {
+
+    private static final Set<String> VALID_STATUSES = Set.of(
+            "PENDING", "PICKED_UP", "IN_TRANSIT", "DELIVERED", "CANCELLED"
+    );
+    private static final Set<String> TERMINAL_STATUSES = Set.of("DELIVERED", "CANCELLED");
 
     private final DeliveryRepository deliveryRepository;
     private final ServiceTypeRepository serviceTypeRepository;
@@ -137,6 +143,12 @@ public class DeliveryService {
         Delivery existing = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
 
+        if (!"PENDING".equalsIgnoreCase(existing.getStatus()) && !"PICKED_UP".equalsIgnoreCase(existing.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Chỉ có thể chỉnh sửa đơn ở trạng thái PENDING hoặc PICKED_UP (hiện tại: " + existing.getStatus() + ")"
+            );
+        }
+
         CustomerResponse customer = customerClient.getById(request.customerId());
         if (customer == null) {
             throw new ResourceNotFoundException("Không tìm thấy khách hàng tại Customer Service: " + request.customerId());
@@ -165,7 +177,19 @@ public class DeliveryService {
     public DeliveryResponse updateStatus(Long id, String status) {
         Delivery existing = deliveryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
-        existing.setStatus(status);
+
+        String normalizedStatus = status != null ? status.trim().toUpperCase() : "";
+        if (!VALID_STATUSES.contains(normalizedStatus)) {
+            throw new IllegalArgumentException("Trạng thái giao hàng không hợp lệ: " + status);
+        }
+        String currentStatus = existing.getStatus() != null ? existing.getStatus().toUpperCase() : "";
+        if (TERMINAL_STATUSES.contains(currentStatus) && !currentStatus.equals(normalizedStatus)) {
+            throw new IllegalArgumentException(
+                    "Đơn hàng đã ở trạng thái kết thúc (" + currentStatus + "), không thể chuyển sang " + normalizedStatus
+            );
+        }
+
+        existing.setStatus(normalizedStatus);
         Delivery saved = deliveryRepository.save(existing);
         deliveryEventProducer.sendDeliveryEvent(new DeliveryEventMessage(
                 saved.getId(),
@@ -181,10 +205,15 @@ public class DeliveryService {
 
     @Transactional
     public void delete(Long id) {
-        if (!deliveryRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id);
+        Delivery existing = deliveryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
+        String currentStatus = existing.getStatus() != null ? existing.getStatus().toUpperCase() : "";
+        if ("IN_TRANSIT".equals(currentStatus) || "DELIVERED".equals(currentStatus)) {
+            throw new IllegalArgumentException(
+                    "Không thể xóa đơn giao hàng đang giao hoặc đã hoàn thành (" + currentStatus + ")"
+            );
         }
-        deliveryRepository.deleteById(id);
+        deliveryRepository.delete(existing);
     }
 
     private void applyDeliveryDetails(
