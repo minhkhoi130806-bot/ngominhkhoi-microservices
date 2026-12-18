@@ -148,6 +148,24 @@ export default function CreateDeliveryPage() {
     }
   }
 
+  function handleReceiverCustomerSelect(e) {
+    const cid = e.target.value;
+    if (!cid) return;
+    const cust = customers.find((c) => String(c.id) === cid);
+    if (!cust) return;
+    const defaultAddr = (cust.addresses || []).find((a) => a.isDefault) || (cust.addresses || [])[0];
+    const fullAddr = defaultAddr
+      ? [defaultAddr.addressLine, defaultAddr.ward, defaultAddr.district, defaultAddr.city].filter(Boolean).join(", ")
+      : "";
+    setForm((prev) => ({
+      ...prev,
+      addressId: "",
+      receiverName: cust.fullName || "",
+      receiverPhone: cust.phone || "",
+      receiverAddress: fullAddr || prev.receiverAddress,
+    }));
+  }
+
   function handleChange(e) {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -275,6 +293,23 @@ export default function CreateDeliveryPage() {
               placeholder="VD: 227 Nguyễn Văn Cừ, Phường 4, Quận 5, TP.HCM"
               required
             />
+          </div>
+
+          <div className="form-group full-width">
+            <label className="form-label" htmlFor="receiverCustomerId">Chọn nhanh người nhận từ danh sách khách hàng</label>
+            <select
+              id="receiverCustomerId"
+              className="form-control"
+              defaultValue=""
+              onChange={handleReceiverCustomerSelect}
+            >
+              <option value="">-- Chọn khách hàng khác làm người nhận (tùy chọn) --</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  #{c.id} - {c.fullName} ({c.phone})
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="form-group full-width">
