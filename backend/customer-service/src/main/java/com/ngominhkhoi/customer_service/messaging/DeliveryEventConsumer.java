@@ -5,6 +5,8 @@ import com.ngominhkhoi.customer_service.dto.DeliveryEventMessage;
 import com.ngominhkhoi.customer_service.entity.CustomerDeliveryLog;
 import com.ngominhkhoi.customer_service.repository.CustomerDeliveryLogRepository;
 import com.ngominhkhoi.customer_service.repository.CustomerRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
@@ -14,6 +16,8 @@ import java.util.Set;
 
 @Component
 public class DeliveryEventConsumer {
+
+    private static final Logger log = LoggerFactory.getLogger(DeliveryEventConsumer.class);
 
     private static final Set<String> VALID_STATUSES = Set.of(
             "PENDING", "PICKED_UP", "IN_TRANSIT", "DELIVERED", "CANCELLED"
@@ -35,20 +39,27 @@ public class DeliveryEventConsumer {
 
         validateEvent(event);
 
-        CustomerDeliveryLog log = new CustomerDeliveryLog();
-        log.setDeliveryId(event.deliveryId());
-        log.setTrackingNumber(event.trackingNumber().trim());
-        log.setCustomerId(event.customerId());
-        log.setStatus(event.status().trim().toUpperCase());
-        log.setTotalFee(event.totalFee());
-        log.setEventType(event.eventType().trim());
-        log.setOccurredAt(event.occurredAt());
+        String normalizedStatus = event.status().trim().toUpperCase();
+        String normalizedEventType = event.eventType().trim();
+        if (event.occurredAt() != null && logRepository.existsByDeliveryIdAndEventTypeAndStatusAndOccurredAt(
+                event.deliveryId(), normalizedEventType, normalizedStatus, event.occurredAt())) {
+            log.warn("Bỏ qua message trùng lặp cho deliveryId={}, eventType={}, status={}, occurredAt={}",
+                    event.deliveryId(), normalizedEventType, normalizedStatus, event.occurredAt());
+            return;
+        }
 
-        CustomerDeliveryLog saved = logRepository.save(log);
-        System.out.println("CustomerConsumer - Đã lưu lịch sử giao hàng id=" + saved.getId()
-                + " cho customerId=" + saved.getCustomerId()
-                + ", tracking=" + saved.getTrackingNumber()
-                + ", status=" + saved.getStatus());
+        CustomerDeliveryLog deliveryLog = new CustomerDeliveryLog();
+        deliveryLog.setDeliveryId(event.deliveryId());
+        deliveryLog.setTrackingNumber(event.trackingNumber().trim());
+        deliveryLog.setCustomerId(event.customerId());
+        deliveryLog.setStatus(normalizedStatus);
+        deliveryLog.setTotalFee(event.totalFee());
+        deliveryLog.setEventType(normalizedEventType);
+        deliveryLog.setOccurredAt(event.occurredAt());
+
+        CustomerDeliveryLog saved = logRepository.save(deliveryLog);
+        log.info("CustomerConsumer - Đã lưu lịch sử giao hàng id={} cho customerId={}, tracking={}, status={}",
+                saved.getId(), saved.getCustomerId(), saved.getTrackingNumber(), saved.getStatus());
     }
 
     private void validateEvent(DeliveryEventMessage event) {
