@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { extractErrorMessage } from "../../services/api";
-import { addressService } from "../../services/addressService";
 import { customerService } from "../../services/customerService";
 import { deliveryService } from "../../services/deliveryService";
 import { serviceTypeService } from "../../services/serviceTypeService";
@@ -13,7 +12,6 @@ export default function CreateDeliveryPage() {
 
   const [customers, setCustomers] = useState([]);
   const [serviceTypes, setServiceTypes] = useState([]);
-  const [addresses, setAddresses] = useState([]);
   const [loadingInit, setLoadingInit] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -63,47 +61,6 @@ export default function CreateDeliveryPage() {
     };
   }, [searchParams]);
 
-  useEffect(() => {
-    if (!form.customerId) {
-      setAddresses([]);
-      return;
-    }
-    let active = true;
-    addressService
-      .getByCustomerId(form.customerId)
-      .then((addrList) => {
-        if (!active) return;
-        setAddresses(addrList);
-        const defaultAddr = addrList.find((a) => a.isDefault) || addrList[0];
-        if (defaultAddr) {
-          const fullAddr = [defaultAddr.addressLine, defaultAddr.ward, defaultAddr.district, defaultAddr.city]
-            .filter(Boolean)
-            .join(", ");
-          setForm((prev) => ({
-            ...prev,
-            addressId: String(defaultAddr.id),
-            receiverName: defaultAddr.receiverName || "",
-            receiverPhone: defaultAddr.receiverPhone || "",
-            receiverAddress: fullAddr,
-          }));
-        } else {
-          setForm((prev) => ({
-            ...prev,
-            addressId: "",
-            receiverName: "",
-            receiverPhone: "",
-            receiverAddress: "",
-          }));
-        }
-      })
-      .catch(() => {
-        if (active) setAddresses([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [form.customerId]);
-
   const selectedService = useMemo(
     () => serviceTypes.find((s) => String(s.id) === String(form.serviceTypeId)),
     [serviceTypes, form.serviceTypeId]
@@ -127,25 +84,6 @@ export default function CreateDeliveryPage() {
       senderName: cust ? cust.fullName : "",
       senderPhone: cust ? cust.phone : "",
     }));
-  }
-
-  function handleAddressSelect(e) {
-    const aid = e.target.value;
-    if (!aid) {
-      setForm((prev) => ({ ...prev, addressId: "" }));
-      return;
-    }
-    const addr = addresses.find((a) => String(a.id) === aid);
-    if (addr) {
-      const fullAddr = [addr.addressLine, addr.ward, addr.district, addr.city].filter(Boolean).join(", ");
-      setForm((prev) => ({
-        ...prev,
-        addressId: aid,
-        receiverName: addr.receiverName || "",
-        receiverPhone: addr.receiverPhone || "",
-        receiverAddress: fullAddr,
-      }));
-    }
   }
 
   function handleReceiverCustomerSelect(e) {
@@ -307,25 +245,6 @@ export default function CreateDeliveryPage() {
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   #{c.id} - {c.fullName} ({c.phone})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group full-width">
-            <label className="form-label" htmlFor="addressId">Chọn nhanh từ sổ địa chỉ người nhận</label>
-            <select
-              id="addressId"
-              name="addressId"
-              className="form-control"
-              value={form.addressId}
-              onChange={handleAddressSelect}
-            >
-              <option value="">-- Nhập tay hoặc chọn địa chỉ đã lưu --</option>
-              {addresses.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.receiverName} ({a.receiverPhone}) — {a.addressLine}, {a.district}, {a.city}
-                  {a.isDefault ? " [Mặc định]" : ""}
                 </option>
               ))}
             </select>
