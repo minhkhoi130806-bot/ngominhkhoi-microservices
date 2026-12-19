@@ -10,6 +10,11 @@ export const deliveryApi = axios.create({
   timeout: 10000,
 });
 
+export const driverApi = axios.create({
+  baseURL: import.meta.env.VITE_DRIVER_API_URL || "http://localhost:8083/api",
+  timeout: 10000,
+});
+
 export function extractErrorMessage(error, fallback = "Đã có lỗi xảy ra") {
   const data = error?.response?.data;
   if (!data) {

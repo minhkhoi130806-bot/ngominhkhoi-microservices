@@ -31,6 +31,10 @@ export const deliveryService = {
     const res = await deliveryApi.patch(`/deliveries/${id}/status`, { status });
     return res.data;
   },
+  assignDriver: async (id, driverId) => {
+    const res = await deliveryApi.patch(`/deliveries/${id}/assign-driver`, { driverId: Number(driverId) });
+    return res.data;
+  },
   remove: async (id) => {
     await deliveryApi.delete(`/deliveries/${id}`);
   },

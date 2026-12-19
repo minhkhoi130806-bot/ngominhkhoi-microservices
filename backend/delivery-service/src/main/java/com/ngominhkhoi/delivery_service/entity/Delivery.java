@@ -73,6 +73,13 @@ public class Delivery {
     @Column(name = "note")
     private String note;
 
+    @Column(name = "driver_id")
+    private Long driverId;
+
+    @Nationalized
+    @Column(name = "driver_name", length = 150)
+    private String driverName;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -226,5 +233,21 @@ public class Delivery {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Long getDriverId() {
+        return driverId;
+    }
+
+    public void setDriverId(Long driverId) {
+        this.driverId = driverId;
+    }
+
+    public String getDriverName() {
+        return driverName;
+    }
+
+    public void setDriverName(String driverName) {
+        this.driverName = driverName;
     }
 }

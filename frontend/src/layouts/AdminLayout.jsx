@@ -28,6 +28,9 @@ export default function AdminLayout() {
         <NavLink to="/admin/customers" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           Quản lý khách hàng
         </NavLink>
+        <NavLink to="/admin/drivers" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
+          Quản lý tài xế
+        </NavLink>
         <NavLink to="/admin/service-types" className={({ isActive }) => `admin-nav-link ${isActive ? "active" : ""}`}>
           Gói dịch vụ vận chuyển
         </NavLink>

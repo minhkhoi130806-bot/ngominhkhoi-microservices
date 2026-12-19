@@ -23,5 +23,7 @@ public record DeliveryResponse(
         String status,
         String note,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        Long driverId,
+        String driverName
 ) {}

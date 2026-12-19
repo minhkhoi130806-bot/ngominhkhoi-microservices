@@ -1,5 +1,6 @@
 package com.ngominhkhoi.delivery_service.controller;
 
+import com.ngominhkhoi.delivery_service.dto.AssignDriverRequest;
 import com.ngominhkhoi.delivery_service.dto.CustomerResponse;
 import com.ngominhkhoi.delivery_service.dto.DeliveryRequest;
 import com.ngominhkhoi.delivery_service.dto.DeliveryResponse;
@@ -79,6 +80,13 @@ public class DeliveryController {
             @PathVariable Long id,
             @Valid @RequestBody DeliveryStatusRequest request) {
         return ResponseEntity.ok(deliveryService.updateStatus(id, request.status()));
+    }
+
+    @PatchMapping("/{id}/assign-driver")
+    public ResponseEntity<DeliveryResponse> assignDriver(
+            @PathVariable Long id,
+            @Valid @RequestBody AssignDriverRequest request) {
+        return ResponseEntity.ok(deliveryService.assignDriver(id, request.driverId()));
     }
 
     @DeleteMapping("/{id}")

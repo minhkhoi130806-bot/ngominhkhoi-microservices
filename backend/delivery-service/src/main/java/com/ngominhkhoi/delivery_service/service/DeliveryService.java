@@ -1,11 +1,14 @@
 package com.ngominhkhoi.delivery_service.service;
 
 import com.ngominhkhoi.delivery_service.client.CustomerClient;
+import com.ngominhkhoi.delivery_service.client.DriverClient;
 import com.ngominhkhoi.delivery_service.dto.CustomerAddressResponse;
 import com.ngominhkhoi.delivery_service.dto.CustomerResponse;
 import com.ngominhkhoi.delivery_service.dto.DeliveryEventMessage;
 import com.ngominhkhoi.delivery_service.dto.DeliveryRequest;
 import com.ngominhkhoi.delivery_service.dto.DeliveryResponse;
+import com.ngominhkhoi.delivery_service.dto.DriverAssignmentMessage;
+import com.ngominhkhoi.delivery_service.dto.DriverResponse;
 import com.ngominhkhoi.delivery_service.entity.Delivery;
 import com.ngominhkhoi.delivery_service.entity.ServiceType;
 import com.ngominhkhoi.delivery_service.exception.ResourceNotFoundException;
@@ -38,16 +41,19 @@ public class DeliveryService {
     private final DeliveryRepository deliveryRepository;
     private final ServiceTypeRepository serviceTypeRepository;
     private final CustomerClient customerClient;
+    private final DriverClient driverClient;
     private final DeliveryEventProducer deliveryEventProducer;
 
     public DeliveryService(
             DeliveryRepository deliveryRepository,
             ServiceTypeRepository serviceTypeRepository,
             CustomerClient customerClient,
+            DriverClient driverClient,
             DeliveryEventProducer deliveryEventProducer) {
         this.deliveryRepository = deliveryRepository;
         this.serviceTypeRepository = serviceTypeRepository;
         this.customerClient = customerClient;
+        this.driverClient = driverClient;
         this.deliveryEventProducer = deliveryEventProducer;
     }
 
@@ -205,6 +211,68 @@ public class DeliveryService {
         return toResponse(saved, null);
     }
 
+    /**
+     * PHÂN CÔNG TÀI XẾ:
+     * 1. [ĐỒNG BỘ - RestClient] Gọi Driver Service kiểm tra tài xế & trạng thái AVAILABLE.
+     * 2. Cập nhật tài xế cho đơn hàng (nếu đang PENDING thì chuyển sang PICKED_UP).
+     * 3. [BẤT ĐỒNG BỘ - RabbitMQ] Gửi thông báo phân công cho tài xế qua driver.exchange.
+     */
+    @Transactional
+    public DeliveryResponse assignDriver(Long id, Long driverId) {
+        Delivery existing = deliveryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn giao hàng: " + id));
+
+        String currentStatus = existing.getStatus() != null ? existing.getStatus().toUpperCase() : "";
+        if (!"PENDING".equals(currentStatus) && !"PICKED_UP".equals(currentStatus)) {
+            throw new IllegalArgumentException(
+                    "Chỉ có thể phân công tài xế cho đơn ở trạng thái PENDING hoặc PICKED_UP (hiện tại: " + currentStatus + ")"
+            );
+        }
+
+        DriverResponse driver = driverClient.getById(driverId);
+        if (driver == null) {
+            throw new ResourceNotFoundException("Không tìm thấy tài xế tại Driver Service: " + driverId);
+        }
+        if (!"AVAILABLE".equalsIgnoreCase(driver.status())) {
+            throw new IllegalArgumentException("Tài xế " + driver.fullName() + " hiện không sẵn sàng (" + driver.status() + ")");
+        }
+
+        existing.setDriverId(driver.id());
+        existing.setDriverName(driver.fullName());
+        boolean statusChanged = false;
+        if ("PENDING".equals(currentStatus)) {
+            existing.setStatus("PICKED_UP");
+            statusChanged = true;
+        }
+
+        Delivery saved = deliveryRepository.save(existing);
+
+        deliveryEventProducer.sendDriverAssignment(new DriverAssignmentMessage(
+                saved.getId(),
+                saved.getTrackingNumber(),
+                driver.id(),
+                driver.fullName(),
+                saved.getSenderAddress(),
+                saved.getReceiverName(),
+                saved.getReceiverAddress(),
+                LocalDateTime.now()
+        ));
+
+        if (statusChanged) {
+            deliveryEventProducer.sendDeliveryEvent(new DeliveryEventMessage(
+                    saved.getId(),
+                    saved.getTrackingNumber(),
+                    saved.getCustomerId(),
+                    saved.getStatus(),
+                    saved.getTotalFee(),
+                    "DELIVERY_STATUS_UPDATED",
+                    LocalDateTime.now()
+            ));
+        }
+
+        return toResponse(saved, null);
+    }
+
     @Transactional
     public void delete(Long id) {
         Delivery existing = deliveryRepository.findById(id)
@@ -302,7 +370,9 @@ public class DeliveryService {
                 d.getStatus(),
                 d.getNote(),
                 d.getCreatedAt(),
-                d.getUpdatedAt()
+                d.getUpdatedAt(),
+                d.getDriverId(),
+                d.getDriverName()
         );
     }
 }

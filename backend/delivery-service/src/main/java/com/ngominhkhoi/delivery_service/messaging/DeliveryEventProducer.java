@@ -2,6 +2,7 @@ package com.ngominhkhoi.delivery_service.messaging;
 
 import com.ngominhkhoi.delivery_service.config.RabbitMQConfig;
 import com.ngominhkhoi.delivery_service.dto.DeliveryEventMessage;
+import com.ngominhkhoi.delivery_service.dto.DriverAssignmentMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -29,5 +30,15 @@ public class DeliveryEventProducer {
         );
         log.info("[RabbitMQ Producer - Bất đồng bộ] Đã gửi event [{}] tới Exchange={}, RoutingKey={}, tracking={}",
                 event.eventType(), RabbitMQConfig.DELIVERY_EXCHANGE, RabbitMQConfig.DELIVERY_ROUTING_KEY, event.trackingNumber());
+    }
+
+    public void sendDriverAssignment(DriverAssignmentMessage message) {
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.DRIVER_EXCHANGE,
+                RabbitMQConfig.DRIVER_ROUTING_KEY,
+                message
+        );
+        log.info("[RabbitMQ Producer - Bất đồng bộ] Đã gửi thông báo phân công tài xế driverId={}, tracking={}",
+                message.driverId(), message.trackingNumber());
     }
 }

@@ -3,6 +3,7 @@ import AdminLayout from "../layouts/AdminLayout";
 import ClientLayout from "../layouts/ClientLayout";
 import AdminCustomersPage from "../pages/admin/AdminCustomersPage";
 import AdminDeliveriesPage from "../pages/admin/AdminDeliveriesPage";
+import AdminDriversPage from "../pages/admin/AdminDriversPage";
 import AdminServiceTypesPage from "../pages/admin/AdminServiceTypesPage";
 import DashboardPage from "../pages/admin/DashboardPage";
 import AddressBookPage from "../pages/client/AddressBookPage";
@@ -28,6 +29,7 @@ export default function AppRoutes() {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="customers" element={<AdminCustomersPage />} />
+          <Route path="drivers" element={<AdminDriversPage />} />
           <Route path="service-types" element={<AdminServiceTypesPage />} />
           <Route path="deliveries" element={<AdminDeliveriesPage />} />
         </Route>

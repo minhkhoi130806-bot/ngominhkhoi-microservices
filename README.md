@@ -9,7 +9,8 @@
 | Thành phần | Port | Database / Công nghệ | Chức năng chính |
 | :--- | :---: | :--- | :--- |
 | `customer-service` | `8081` | MySQL (`customer_db`) | Quản lý khách hàng, sổ địa chỉ, lưu lịch sử giao hàng từ RabbitMQ |
-| `delivery-service` | `8082` | SQL Server (`delivery_db`) | Quản lý gói dịch vụ, đơn giao hàng, gọi `customer-service`, tác vụ định kỳ `@Scheduled` |
+| `delivery-service` | `8082` | SQL Server (`delivery_db`) | Quản lý gói dịch vụ, đơn giao hàng, gọi `customer-service` & `driver-service`, `@Scheduled` |
+| `driver-service` | `8083` | MySQL (`driver_db`) | Quản lý tài xế (CRUD), nhận thông báo phân công giao hàng từ RabbitMQ |
 | `frontend` | `5173` | ReactJS + Vite + Axios | Giao diện Client, Admin và Mock Authentication |
 | `RabbitMQ` | `5672` / `15672` | RabbitMQ Server | Message Broker trao đổi sự kiện đơn giao hàng & email thông báo |
 

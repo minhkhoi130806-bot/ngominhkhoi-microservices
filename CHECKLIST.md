@@ -9,6 +9,7 @@
 | :--- | :---: | :--- | :---: |
 | `customer-service` | 8081 | MySQL (`customer_db`) | [x] Hoàn thành |
 | `delivery-service` | 8082 | SQL Server (`delivery_db`) | [x] Hoàn thành |
+| `driver-service` | 8083 | MySQL (`driver_db`) | [x] Hoàn thành |
 | `frontend` | 5173 | ReactJS + Vite + Axios | [x] Hoàn thành |
 | `RabbitMQ` | 5672 / 15672 | Message Broker | [x] Hoàn thành |
 | Bảo mật `.env` & `.gitignore` | - | Không đẩy thông tin nhạy cảm lên GitHub | [x] Hoàn thành |
@@ -17,7 +18,8 @@
 - [x] **Customer Service (`/api/customers`)**: Danh sách, Chi tiết, Thêm, Sửa, Xóa, Tìm kiếm & Phân trang.
 - [x] **Customer Address (`/api/customer-addresses`)**: Danh sách theo khách hàng, Chi tiết, Thêm, Sửa, Xóa, Đặt địa chỉ mặc định.
 - [x] **Service Type (`/api/service-types`)**: Danh sách, Chi tiết, Thêm, Sửa, Xóa gói dịch vụ vận chuyển.
-- [x] **Delivery (`/api/deliveries`)**: Danh sách, Chi tiết, Tra cứu mã vận đơn, Tạo đơn, Cập nhật trạng thái, Tìm kiếm/Lọc/Phân trang.
+- [x] **Delivery (`/api/deliveries`)**: Danh sách, Chi tiết, Tra cứu mã vận đơn, Tạo đơn, Cập nhật trạng thái, Phân công tài xế, Tìm kiếm/Lọc/Phân trang.
+- [x] **Driver (`/api/drivers`)**: Danh sách, Chi tiết, Thêm, Sửa, Xóa, Tìm kiếm/Phân trang, Xem thông báo phân công RabbitMQ.
 - [x] **DTO, Validation & Exception Handling**: Jakarta Validation + `GlobalExceptionHandler` trả lỗi rõ ràng, không lộ thông tin nội bộ.
 - [x] **Logging (SLF4J / Logback)**: Ghi log chi tiết ra file `logs/` phục vụ theo dõi và kiểm tra lỗi.
 

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import StatusBadge from "../../components/StatusBadge";
 import { extractErrorMessage } from "../../services/api";
 import { deliveryService } from "../../services/deliveryService";
+import { driverService } from "../../services/driverService";
 import { DELIVERY_STATUSES, formatCurrency, formatDateTime } from "../../utils/formatters";
 
 export default function AdminDeliveriesPage() {
   const [deliveries, setDeliveries] = useState([]);
+  const [drivers, setDrivers] = useState([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [selectedDelivery, setSelectedDelivery] = useState(null);
@@ -15,6 +17,10 @@ export default function AdminDeliveriesPage() {
   useEffect(() => {
     loadDeliveries();
   }, [statusFilter]);
+
+  useEffect(() => {
+    driverService.getAll().then(setDrivers).catch(() => setDrivers([]));
+  }, []);
 
   async function loadDeliveries() {
     setError("");
@@ -50,6 +56,22 @@ export default function AdminDeliveriesPage() {
       }
     } catch (err) {
       setError(extractErrorMessage(err, "Không thể cập nhật trạng thái đơn hàng"));
+    }
+  }
+
+  async function handleAssignDriver(id, driverId) {
+    if (!driverId) return;
+    setError("");
+    setSuccess("");
+    try {
+      const updated = await deliveryService.assignDriver(id, driverId);
+      setSuccess(`Đã phân công tài xế ${updated.driverName} cho vận đơn ${updated.trackingNumber} (đã gửi thông báo RabbitMQ).`);
+      setDeliveries((prev) => prev.map((item) => (item.id === id ? updated : item)));
+      if (selectedDelivery?.id === id) {
+        setSelectedDelivery(updated);
+      }
+    } catch (err) {
+      setError(extractErrorMessage(err, "Không thể phân công tài xế"));
     }
   }
 
@@ -120,6 +142,7 @@ export default function AdminDeliveriesPage() {
                 <th>Người nhận</th>
                 <th>Khối lượng</th>
                 <th>Cước phí</th>
+                <th>Tài xế phân công</th>
                 <th>Trạng thái</th>
                 <th>Thao tác</th>
               </tr>
@@ -127,7 +150,7 @@ export default function AdminDeliveriesPage() {
             <tbody>
               {filteredDeliveries.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: "center", color: "var(--text-muted)" }}>
+                  <td colSpan={9} style={{ textAlign: "center", color: "var(--text-muted)" }}>
                     Không có đơn giao hàng nào phù hợp.
                   </td>
                 </tr>
@@ -146,6 +169,21 @@ export default function AdminDeliveriesPage() {
                     </td>
                     <td>{d.weightKg} kg</td>
                     <td><strong>{formatCurrency(d.totalFee)}</strong></td>
+                    <td>
+                      <select
+                        className="form-control"
+                        style={{ minHeight: "36px", minWidth: "165px", padding: "0.25rem 0.5rem" }}
+                        value={d.driverId || ""}
+                        onChange={(e) => handleAssignDriver(d.id, e.target.value)}
+                      >
+                        <option value="">-- Chọn tài xế --</option>
+                        {drivers.map((drv) => (
+                          <option key={drv.id} value={drv.id}>
+                            {drv.fullName} ({drv.status})
+                          </option>
+                        ))}
+                      </select>
+                    </td>
                     <td>
                       <select
                         className="form-control"
@@ -203,6 +241,7 @@ export default function AdminDeliveriesPage() {
               <p><strong>Người nhận:</strong> {selectedDelivery.receiverName} ({selectedDelivery.receiverPhone})</p>
               <p><strong>Địa chỉ giao hàng:</strong> {selectedDelivery.receiverAddress}</p>
               <p><strong>Gói dịch vụ:</strong> {selectedDelivery.serviceTypeName} ({selectedDelivery.serviceTypeCode})</p>
+              <p><strong>Tài xế phụ trách:</strong> {selectedDelivery.driverName ? `${selectedDelivery.driverName} (#${selectedDelivery.driverId})` : "Chưa phân công"}</p>
               <p><strong>Khối lượng / Tổng cước:</strong> {selectedDelivery.weightKg} kg • {formatCurrency(selectedDelivery.totalFee)}</p>
               <p><strong>Ngày tạo:</strong> {formatDateTime(selectedDelivery.createdAt)}</p>
             </div>
