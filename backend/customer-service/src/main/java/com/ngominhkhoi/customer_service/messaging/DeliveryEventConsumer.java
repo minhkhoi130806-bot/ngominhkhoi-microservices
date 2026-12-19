@@ -14,6 +14,10 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.Set;
 
+/**
+ * GIAO TIẾP BẤT ĐỒNG BỘ (Asynchronous - RabbitMQ Consumer):
+ * Lắng nghe Queue trên RabbitMQ, kiểm tra chống trùng lặp và lưu lịch sử giao hàng vào MySQL.
+ */
 @Component
 public class DeliveryEventConsumer {
 

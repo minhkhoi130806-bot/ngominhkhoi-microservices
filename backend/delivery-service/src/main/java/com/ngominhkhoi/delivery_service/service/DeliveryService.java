@@ -126,6 +126,7 @@ public class DeliveryService {
         delivery.setTotalFee(calculateFee(serviceType, request.weightKg()));
 
         Delivery saved = deliveryRepository.save(delivery);
+        // 4. [BẤT ĐỒNG BỘ - RabbitMQ] Gửi sự kiện tạo đơn sang Customer Service lưu lịch sử (không chặn response)
         deliveryEventProducer.sendDeliveryEvent(new DeliveryEventMessage(
                 saved.getId(),
                 saved.getTrackingNumber(),
@@ -191,6 +192,7 @@ public class DeliveryService {
 
         existing.setStatus(normalizedStatus);
         Delivery saved = deliveryRepository.save(existing);
+        // [BẤT ĐỒNG BỘ - RabbitMQ] Gửi sự kiện cập nhật trạng thái sang Customer Service lưu lịch sử
         deliveryEventProducer.sendDeliveryEvent(new DeliveryEventMessage(
                 saved.getId(),
                 saved.getTrackingNumber(),
