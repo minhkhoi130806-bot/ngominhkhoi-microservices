@@ -152,7 +152,7 @@ export default function CreateDeliveryPage() {
       <form className="card" onSubmit={handleSubmit}>
         <h1 style={{ fontSize: "1.5rem", marginBottom: "0.35rem" }}>Tạo đơn giao hàng mới</h1>
         <p style={{ color: "var(--text-muted)", marginTop: 0, marginBottom: "1.25rem" }}>
-          Delivery Service sẽ kiểm tra khách hàng qua RestClient từ Customer Service và tự động tính cước.
+          Điền thông tin người gửi, người nhận và chọn gói dịch vụ để tính cước phí tự động.
         </p>
 
         {error ? <div className="alert alert-error">{error}</div> : null}

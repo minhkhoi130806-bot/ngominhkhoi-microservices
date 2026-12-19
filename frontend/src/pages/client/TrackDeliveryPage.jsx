@@ -66,7 +66,7 @@ export default function TrackDeliveryPage() {
       <section className="card">
         <h1 style={{ fontSize: "1.5rem", marginBottom: "0.4rem" }}>Tra cứu hành trình vận đơn</h1>
         <p style={{ color: "var(--text-muted)", marginTop: 0 }}>
-          Nhập mã vận đơn (Tracking Number) để kiểm tra trạng thái giao hàng hiện tại.
+          Nhập mã vận đơn để kiểm tra tình trạng giao hàng mới nhất của bạn.
         </p>
 
         <form
@@ -98,6 +98,7 @@ export default function TrackDeliveryPage() {
             </div>
             <div style={{ display: "grid", gap: "0.35rem" }}>
               <div><strong>Gói dịch vụ:</strong> {trackedDelivery.serviceTypeName}</div>
+              <div><strong>Tài xế giao hàng:</strong> {trackedDelivery.driverName || "Đang điều phối tài xế"}</div>
               <div><strong>Người gửi:</strong> {trackedDelivery.senderName} ({trackedDelivery.senderPhone}) — {trackedDelivery.senderAddress}</div>
               <div><strong>Người nhận:</strong> {trackedDelivery.receiverName} ({trackedDelivery.receiverPhone}) — {trackedDelivery.receiverAddress}</div>
               <div><strong>Khối lượng:</strong> {trackedDelivery.weightKg} kg • <strong>Tổng cước:</strong> {formatCurrency(trackedDelivery.totalFee)}</div>

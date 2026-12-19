@@ -243,13 +243,15 @@ textarea {
   background: #c2410c;
 }
 
-.btn-outline {
+.btn-outline,
+.btn-secondary {
   background: var(--surface);
   color: var(--text);
   border-color: var(--border);
 }
 
-.btn-outline:hover:not(:disabled) {
+.btn-outline:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled) {
   background: #f1f5f9;
 }
 
@@ -400,9 +402,15 @@ textarea.form-control {
 }
 
 .badge-delivered,
-.badge-active {
+.badge-active,
+.badge-available {
   background: var(--success-soft);
   color: #166534;
+}
+
+.badge-busy {
+  background: var(--warning-soft);
+  color: #92400e;
 }
 
 .badge-cancelled,
@@ -529,5 +537,19 @@ table.data-table {
 @media (max-width: 860px) {
   .admin-shell {
     grid-template-columns: 1fr;
+  }
+  .admin-sidebar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0.85rem 1rem;
+  }
+  .admin-sidebar-title {
+    width: 100%;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .admin-main {
+    padding: 1rem;
   }
 }

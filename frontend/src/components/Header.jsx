@@ -37,10 +37,10 @@ export default function Header() {
             Sổ địa chỉ
           </NavLink>
           <NavLink to="/admin" className="nav-link nav-link-admin">
-            Quản trị (Admin)
+            Quản lý
           </NavLink>
           <NavLink to="/login" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-            {currentUser.fullName} ({currentUser.role})
+            {currentUser.fullName.split("(")[0].trim()}
           </NavLink>
         </nav>
       </div>

@@ -11,6 +11,12 @@ const EMPTY_FORM = {
   status: "AVAILABLE",
 };
 
+const DRIVER_STATUS_LABELS = {
+  AVAILABLE: { label: "Sẵn sàng", cls: "badge badge-available" },
+  BUSY: { label: "Đang giao", cls: "badge badge-busy" },
+  INACTIVE: { label: "Tạm nghỉ", cls: "badge badge-inactive" },
+};
+
 export default function AdminDriversPage() {
   const [drivers, setDrivers] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -94,9 +100,9 @@ export default function AdminDriversPage() {
   return (
     <div style={{ display: "grid", gap: "1.5rem" }}>
       <div>
-        <h1 style={{ fontSize: "1.55rem", marginBottom: "0.2rem" }}>Quản lý tài xế (Driver Service - 8083)</h1>
+        <h1 style={{ fontSize: "1.55rem", marginBottom: "0.2rem" }}>Quản lý đội ngũ tài xế</h1>
         <p style={{ color: "var(--text-muted)", margin: 0 }}>
-          CRUD tài xế và xem thông báo phân công giao hàng nhận qua RabbitMQ
+          Quản lý thông tin tài xế và xem danh sách đơn hàng đã phân công
         </p>
       </div>
 
@@ -210,11 +216,15 @@ export default function AdminDriversPage() {
                     <td>{d.phone}</td>
                     <td>{d.vehiclePlate}</td>
                     <td>{d.vehicleType}</td>
-                    <td>{d.status}</td>
+                    <td>
+                      <span className={DRIVER_STATUS_LABELS[d.status]?.cls || "badge"}>
+                        {DRIVER_STATUS_LABELS[d.status]?.label || d.status}
+                      </span>
+                    </td>
                     <td>
                       <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => handleViewNotifications(d)}>
-                          Thông báo RabbitMQ
+                          Đơn đã phân công
                         </button>
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => handleEdit(d)}>
                           Sửa
@@ -236,7 +246,7 @@ export default function AdminDriversPage() {
         <div className="card" style={{ borderColor: "var(--border-blue)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
             <h2 style={{ fontSize: "1.1rem", margin: 0 }}>
-              Thông báo phân công RabbitMQ của {selectedDriver.fullName}
+              Thông báo nhận đơn của tài xế {selectedDriver.fullName}
             </h2>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedDriver(null)}>
               Đóng

@@ -49,7 +49,8 @@ export default function AdminDeliveriesPage() {
     setSuccess("");
     try {
       const updated = await deliveryService.updateStatus(id, newStatus);
-      setSuccess(`Đã cập nhật trạng thái vận đơn ${updated.trackingNumber} sang ${newStatus}.`);
+      const statusLabel = DELIVERY_STATUSES.find((s) => s.value === newStatus)?.label || newStatus;
+      setSuccess(`Đã chuyển trạng thái đơn ${updated.trackingNumber} sang "${statusLabel}".`);
       setDeliveries((prev) => prev.map((item) => (item.id === id ? updated : item)));
       if (selectedDelivery?.id === id) {
         setSelectedDelivery(updated);
@@ -65,13 +66,13 @@ export default function AdminDeliveriesPage() {
     setSuccess("");
     try {
       const updated = await deliveryService.assignDriver(id, driverId);
-      setSuccess(`Đã phân công tài xế ${updated.driverName} cho vận đơn ${updated.trackingNumber} (đã gửi thông báo RabbitMQ).`);
+      setSuccess(`Đã phân công tài xế ${updated.driverName} giao đơn ${updated.trackingNumber} và gửi thông báo thành công.`);
       setDeliveries((prev) => prev.map((item) => (item.id === id ? updated : item)));
       if (selectedDelivery?.id === id) {
         setSelectedDelivery(updated);
       }
     } catch (err) {
-      setError(extractErrorMessage(err, "Không thể phân công tài xế"));
+      setError(extractErrorMessage(err, "Không thể phân công tài xế cho đơn này"));
     }
   }
 
@@ -94,9 +95,9 @@ export default function AdminDeliveriesPage() {
   return (
     <div style={{ display: "grid", gap: "1.5rem" }}>
       <div>
-        <h1 style={{ fontSize: "1.55rem", marginBottom: "0.2rem" }}>Quản lý đơn giao hàng (Delivery Service)</h1>
+        <h1 style={{ fontSize: "1.55rem", marginBottom: "0.2rem" }}>Quản lý đơn giao hàng</h1>
         <p style={{ color: "var(--text-muted)", margin: 0 }}>
-          Theo dõi, lọc trạng thái, điều phối cập nhật tiến trình vận đơn và xóa đơn
+          Theo dõi, lọc trạng thái, phân công tài xế và điều phối giao hàng
         </p>
       </div>
 

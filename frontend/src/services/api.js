@@ -15,10 +15,19 @@ export const driverApi = axios.create({
   timeout: 10000,
 });
 
-export function extractErrorMessage(error, fallback = "Đã có lỗi xảy ra") {
-  const data = error?.response?.data;
-  if (!data) {
+export function extractErrorMessage(error, fallback = "Đã có lỗi xảy ra, vui lòng thử lại") {
+  if (!error?.response) {
+    if (error?.code === "ECONNABORTED") {
+      return "Hệ thống phản hồi chậm, vui lòng thử lại sau ít phút.";
+    }
+    if (error?.message === "Network Error") {
+      return "Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối hoặc dịch vụ đang chạy.";
+    }
     return error?.message || fallback;
+  }
+  const data = error.response.data;
+  if (!data) {
+    return fallback;
   }
   if (typeof data === "string") {
     return data;
