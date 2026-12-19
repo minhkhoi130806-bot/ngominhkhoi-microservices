@@ -21,6 +21,7 @@ export default function AdminCustomersPage() {
   const [addresses, setAddresses] = useState([]);
   const [deliveryLogs, setDeliveryLogs] = useState([]);
   const [addrForm, setAddrForm] = useState(EMPTY_ADDRESS);
+  const [editingAddrId, setEditingAddrId] = useState(null);
   const [addrError, setAddrError] = useState("");
 
   useEffect(() => {
@@ -101,6 +102,7 @@ export default function AdminCustomersPage() {
 
   async function openAddressPanel(customer) {
     setSelectedCustomer(customer);
+    setEditingAddrId(null);
     setAddrError("");
     setAddrForm({ ...EMPTY_ADDRESS, receiverName: customer.fullName, receiverPhone: customer.phone });
     try {
@@ -111,7 +113,7 @@ export default function AdminCustomersPage() {
       setAddresses(list);
       setDeliveryLogs(logs);
     } catch (err) {
-      setAddrError(extractErrorMessage(err, "Không tải được sổ địa chỉ hoặc lịch sử giao hàng"));
+      setAddrError(extractErrorMessage(err, "Không tải được sổ địa chỉ hoặc lịch sử đơn hàng"));
     }
   }
 
@@ -120,14 +122,33 @@ export default function AdminCustomersPage() {
     if (!selectedCustomer) return;
     setAddrError("");
     try {
-      await addressService.create(selectedCustomer.id, addrForm);
+      if (editingAddrId) {
+        await addressService.update(editingAddrId, addrForm);
+        setEditingAddrId(null);
+      } else {
+        await addressService.create(selectedCustomer.id, addrForm);
+      }
       const list = await addressService.getByCustomerId(selectedCustomer.id);
       setAddresses(list);
       setAddrForm({ ...EMPTY_ADDRESS, receiverName: selectedCustomer.fullName, receiverPhone: selectedCustomer.phone });
       loadCustomers();
     } catch (err) {
-      setAddrError(extractErrorMessage(err, "Không thể thêm địa chỉ"));
+      setAddrError(extractErrorMessage(err, "Không thể lưu địa chỉ"));
     }
+  }
+
+  function handleEditAddress(addr) {
+    setEditingAddrId(addr.id);
+    setAddrForm({
+      receiverName: addr.receiverName || "",
+      receiverPhone: addr.receiverPhone || "",
+      addressLine: addr.addressLine || "",
+      ward: addr.ward || "",
+      district: addr.district || "",
+      city: addr.city || "",
+      isDefault: Boolean(addr.isDefault),
+    });
+    setAddrError("");
   }
 
   async function handleDeleteAddress(addressId) {
@@ -329,9 +350,23 @@ export default function AdminCustomersPage() {
               value={addrForm.city}
               onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })}
             />
-            <button type="submit" className="btn btn-primary">
-              + Thêm địa chỉ
-            </button>
+            <div style={{ display: "flex", gap: "0.4rem" }}>
+              <button type="submit" className="btn btn-primary">
+                {editingAddrId ? "Lưu sửa địa chỉ" : "+ Thêm địa chỉ"}
+              </button>
+              {editingAddrId ? (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => {
+                    setEditingAddrId(null);
+                    setAddrForm({ ...EMPTY_ADDRESS, receiverName: selectedCustomer.fullName, receiverPhone: selectedCustomer.phone });
+                  }}
+                >
+                  Hủy
+                </button>
+              ) : null}
+            </div>
           </form>
 
           {addresses.length === 0 ? (
@@ -356,9 +391,14 @@ export default function AdminCustomersPage() {
                     {[a.addressLine, a.ward, a.district, a.city].filter(Boolean).join(", ")}
                     {a.isDefault ? <span className="badge badge-active" style={{ marginLeft: "0.5rem" }}>Mặc định</span> : null}
                   </div>
-                  <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDeleteAddress(a.id)}>
-                    Xóa
-                  </button>
+                  <div style={{ display: "flex", gap: "0.4rem", flexShrink: 0 }}>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => handleEditAddress(a)}>
+                      Sửa
+                    </button>
+                    <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDeleteAddress(a.id)}>
+                      Xóa
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -368,7 +408,7 @@ export default function AdminCustomersPage() {
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
             <h3 style={{ fontSize: "1rem", margin: 0 }}>
-              Lịch sử giao hàng đồng bộ qua RabbitMQ ({deliveryLogs.length})
+              Lịch sử đơn hàng của khách ({deliveryLogs.length})
             </h3>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => openAddressPanel(selectedCustomer)}>
               Làm mới
@@ -376,24 +416,24 @@ export default function AdminCustomersPage() {
           </div>
 
           {deliveryLogs.length === 0 ? (
-            <p style={{ color: "var(--text-muted)" }}>Chưa có sự kiện giao hàng nào được đồng bộ.</p>
+            <p style={{ color: "var(--text-muted)" }}>Khách hàng này chưa có lịch sử đơn hàng nào.</p>
           ) : (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Mã vận đơn</th>
-                    <th>Sự kiện</th>
+                    <th>Hoạt động</th>
                     <th>Trạng thái</th>
                     <th>Tổng cước</th>
-                    <th>Thời gian nhận</th>
+                    <th>Thời gian cập nhật</th>
                   </tr>
                 </thead>
                 <tbody>
                   {deliveryLogs.map((log) => (
                     <tr key={log.id}>
                       <td><strong>{log.trackingNumber}</strong></td>
-                      <td>{log.eventType}</td>
+                      <td>{log.eventType === "DELIVERY_CREATED" ? "Tạo đơn mới" : "Cập nhật trạng thái"}</td>
                       <td><StatusBadge status={log.status} /></td>
                       <td>{log.totalFee != null ? `${Number(log.totalFee).toLocaleString("vi-VN")} đ` : "-"}</td>
                       <td>{log.processedAt ? new Date(log.processedAt).toLocaleString("vi-VN") : "-"}</td>

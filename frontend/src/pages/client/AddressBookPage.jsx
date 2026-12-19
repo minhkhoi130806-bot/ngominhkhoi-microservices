@@ -89,6 +89,27 @@ export default function AddressBookPage() {
     setError("");
     setSuccess("");
     setFieldErrors({});
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleSetDefault(addr) {
+    setError("");
+    setSuccess("");
+    try {
+      await addressService.update(addr.id, {
+        receiverName: addr.receiverName,
+        receiverPhone: addr.receiverPhone,
+        addressLine: addr.addressLine,
+        ward: addr.ward || "",
+        district: addr.district || "",
+        city: addr.city || "",
+        isDefault: true,
+      });
+      setSuccess(`Đã đặt địa chỉ của "${addr.receiverName}" làm mặc định.`);
+      loadAddresses(selectedCustomerId);
+    } catch (err) {
+      setError(extractErrorMessage(err, "Không thể đặt địa chỉ mặc định"));
+    }
   }
 
   async function handleDelete(id) {
@@ -167,11 +188,12 @@ export default function AddressBookPage() {
             </div>
 
             <div className="form-group full-width">
-              <label className="form-label">Địa chỉ chi tiết *</label>
+              <label className="form-label">Số nhà, tên đường *</label>
               <input
                 className="form-control"
                 value={form.addressLine}
                 onChange={(e) => setForm({ ...form, addressLine: e.target.value })}
+                placeholder="VD: 227 Nguyễn Văn Cừ"
                 required
               />
               {fieldErrors.addressLine ? <small style={{ color: "var(--danger)" }}>{fieldErrors.addressLine}</small> : null}
@@ -183,6 +205,7 @@ export default function AddressBookPage() {
                 className="form-control"
                 value={form.ward}
                 onChange={(e) => setForm({ ...form, ward: e.target.value })}
+                placeholder="VD: Phường 4"
               />
             </div>
 
@@ -192,6 +215,7 @@ export default function AddressBookPage() {
                 className="form-control"
                 value={form.district}
                 onChange={(e) => setForm({ ...form, district: e.target.value })}
+                placeholder="VD: Quận 5"
               />
             </div>
 
@@ -201,6 +225,7 @@ export default function AddressBookPage() {
                 className="form-control"
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
+                placeholder="VD: TP. Hồ Chí Minh"
               />
             </div>
 
@@ -263,10 +288,15 @@ export default function AddressBookPage() {
                   <p style={{ margin: "0.35rem 0 0.75rem", color: "var(--text-muted)" }}>
                     {[a.addressLine, a.ward, a.district, a.city].filter(Boolean).join(", ")}
                   </p>
-                  <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => handleEdit(a)}>
-                      Sửa
+                      Sửa địa chỉ
                     </button>
+                    {!a.isDefault ? (
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => handleSetDefault(a)}>
+                        Đặt mặc định
+                      </button>
+                    ) : null}
                     <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(a.id)}>
                       Xóa
                     </button>
