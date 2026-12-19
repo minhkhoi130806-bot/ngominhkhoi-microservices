@@ -76,20 +76,9 @@ export default function AdminDeliveriesPage() {
     }
   }
 
-  async function handleDelete(id) {
-    if (!window.confirm(`Bạn có chắc muốn xóa đơn giao hàng #${id}?`)) return;
-    setError("");
-    setSuccess("");
-    try {
-      await deliveryService.remove(id);
-      setSuccess("Đã xóa đơn giao hàng.");
-      if (selectedDelivery?.id === id) {
-        setSelectedDelivery(null);
-      }
-      loadDeliveries();
-    } catch (err) {
-      setError(extractErrorMessage(err, "Không thể xóa đơn giao hàng"));
-    }
+  async function handleCancelOrder(delivery) {
+    if (!window.confirm(`Bạn có chắc muốn hủy đơn ${delivery.trackingNumber}?`)) return;
+    await handleStatusChange(delivery.id, "CANCELLED");
   }
 
   return (
@@ -200,13 +189,15 @@ export default function AdminDeliveriesPage() {
                       </select>
                     </td>
                     <td>
-                      <div style={{ display: "flex", gap: "0.4rem" }}>
+                      <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
                         <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedDelivery(d)}>
                           Chi tiết
                         </button>
-                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(d.id)}>
-                          Xóa
-                        </button>
+                        {(d.status === "PENDING" || d.status === "PICKED_UP") ? (
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => handleCancelOrder(d)}>
+                            Hủy đơn
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>
